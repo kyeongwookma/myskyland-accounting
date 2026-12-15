@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>하늘땅 급여·연차 인계 안내</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .handover-table{width:100%;border-collapse:collapse;font-size:14px;white-space:normal}
+    .handover-table th,.handover-table td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+    .handover-table th{background:#f0f5f2;position:static;width:34%}
+    .handover-table td.blank{color:var(--muted);font-style:italic}
+    .guide-step>div:last-child>ul{padding-left:22px;line-height:1.8}
+    .guide-step p,.guide-extra p{line-height:1.65}
+    .handover-plain{background:var(--soft);border-radius:12px;padding:16px 18px;margin:14px 0;line-height:1.7}
+  </style>
+</head>
+<body class="guide-body">
+  <header class="guide-header">
+    <div><p class="eyebrow">하늘땅 어린이집</p><h1>급여·연차 프로그램 인계 안내</h1></div>
+    <div class="header-actions"><a class="button secondary" href="guide.html">매달 사용 안내</a><a class="button primary" href="index.html">급여 프로그램 열기</a></div>
+  </header>
+
+  <main class="guide-main">
+    <section class="guide-hero">
+      <p class="eyebrow">담당자가 바뀔 때</p>
+      <h2>이 문서 한 장으로 다음 담당자가 이어받을 수 있어야 합니다</h2>
+      <p>매달 쓰는 방법은 <a href="guide.html">사용 안내</a>에 있습니다. 이 문서는 프로그램이 어디에 있고, 누가 열 수 있고, 문제가 생기면 어떻게 하는지를 다룹니다. 아래 빈칸은 떠나는 담당자가 채워 주세요.</p>
+      <div class="guide-flow" aria-label="인계 순서">
+        <span>빈칸 채우기</span><b>→</b><span>후임자 이메일 등록</span><b>→</b><span>후임자와 함께 한 달 처리</span><b>→</b><span>내 이메일·비밀번호 정리</span>
+      </div>
+    </section>
+
+    <section class="guide-before card">
+      <div class="guide-number">준비</div>
+      <div>
+        <h2>계정과 연락처 목록</h2>
+        <p>비밀번호는 여기에 적지 않습니다. 인계할 때 자리에서 함께 로그인하고, 후임자가 그 자리에서 비밀번호를 바꾸게 합니다.</p>
+        <table class="handover-table">
+          <tr><th>프로그램 접속 주소</th><td class="blank">https:// ______________.pages.dev (Cloudflare 화면의 Workers &amp; Pages에서 확인)</td></tr>
+          <tr><th>Cloudflare 계정 (이메일)</th><td class="blank">______________ — 프로그램 화면과 입력 자료가 여기에 있습니다. 가장 중요한 계정입니다.</td></tr>
+          <tr><th>GitHub 계정 (이메일)</th><td class="blank">______________ — 프로그램 원본 파일이 여기에 있습니다. 저장소 이름: myskyland-accounting</td></tr>
+          <tr><th>사회보험 통합징수포털</th><td class="blank">담당자 아이디 ______________ (국민연금·건강보험 파일을 받는 곳)</td></tr>
+          <tr><th>고용산재보험 토탈서비스</th><td class="blank">담당자 아이디 ______________ (고용보험·두루누리 파일을 받는 곳)</td></tr>
+          <tr><th>국민연금 EDI</th><td class="blank">담당자 아이디 ______________ (연금 두루누리 지원금 파일을 받는 곳)</td></tr>
+          <tr><th>세무사</th><td class="blank">______________ (세무사 급여정산 CSV를 받는 분)</td></tr>
+          <tr><th>프로그램을 고칠 수 있는 사람</th><td class="blank">______________ — 세금표 교체, 접속 문제처럼 담당자가 못 하는 일을 부탁할 사람</td></tr>
+          <tr><th>JSON 백업 보관 위치</th><td class="blank">______________ (접근이 제한된 폴더나 외장 저장장치)</td></tr>
+          <tr><th>원본 엑셀·PDF 보관 위치</th><td class="blank">______________ (원본자료 폴더. 주민번호가 들어 있어 공유 폴더에 두지 않습니다)</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="card guide-extra">
+      <h2>이 프로그램은 어디에 있나요</h2>
+      <div class="handover-plain">
+        <strong>화면은</strong> GitHub라는 곳에 원본 파일이 있고, Cloudflare라는 회사가 그 파일을 인터넷 주소로 보여 줍니다. 둘 다 무료입니다.<br>
+        <strong>입력한 자료는</strong> Cloudflare 안의 저장 공간 한 곳에 들어 있습니다. 담당자 여러 명이 같은 주소를 열면 같은 자료를 봅니다.<br>
+        <strong>열 수 있는 사람은</strong> Cloudflare에 이메일이 등록된 사람만입니다. 주소를 알아도 등록되지 않은 사람은 열 수 없습니다.<br>
+        <strong>원본 엑셀 파일은</strong> 인터넷에 올라가지 않습니다. 각자 컴퓨터의 원본자료 폴더에만 있습니다.
+      </div>
+      <p>그래서 인계할 때 넘길 것은 세 가지입니다. Cloudflare 계정, GitHub 계정, 그리고 원본자료 폴더와 JSON 백업 파일입니다.</p>
+    </section>
+
+    <ol class="guide-steps">
+      <li class="card guide-step important-step">
+        <div class="guide-number">1</div>
+        <div><p class="eyebrow">1. 후임자 첫날</p><h2>후임자 이메일을 등록하고 화면을 열어 봅니다</h2>
+          <ol>
+            <li>Cloudflare에 로그인해 왼쪽 메뉴의 <strong>Zero Trust</strong>를 누릅니다.</li>
+            <li><strong>Access → Applications</strong>에서 이 프로그램 이름을 찾아 편집을 누릅니다.</li>
+            <li><strong>Policies</strong>에서 기존 정책을 열고, Include의 <strong>Emails</strong> 목록에 후임자 이메일을 추가한 뒤 저장합니다.</li>
+            <li>후임자가 프로그램 주소를 열면 이메일로 인증 번호가 옵니다. 번호를 넣으면 화면이 뜹니다.</li>
+            <li>직원 목록과 지난달 급여가 그대로 보이는지 함께 확인합니다.</li>
+            <li>후임자가 <strong>출력·백업 → JSON 백업</strong>을 한 번 받아 자기 보관 위치에 둡니다.</li>
+          </ol>
+          <p class="guide-done">✓ 후임자가 자기 컴퓨터에서 화면을 열고 백업까지 받았으면 완료</p>
+        </div>
+      </li>
+
+      <li class="card guide-step">
+        <div class="guide-number">2</div>
+        <div><p class="eyebrow">2. 함께 한 달</p><h2>후임자와 같이 한 번 급여를 처리합니다</h2>
+          <p><a href="guide.html">사용 안내</a> 순서대로 하되, 실제로 겪은 주의점을 같이 알려 줍니다.</p>
+          <ul>
+            <li><strong>연차는 원장 파일만 넣습니다.</strong> 통합산출 엑셀 안에도 연차표가 있지만 옛 숫자일 때가 많습니다. 두 파일을 같이 넣으면 나중에 넣은 쪽이 덮어씁니다.</li>
+            <li><strong>파일은 여러 달치가 한 파일에 있어도 됩니다.</strong> 프로그램이 현재 급여월 시트만 읽습니다. 다만 화면 위의 급여월이 맞는지 먼저 확인합니다.</li>
+            <li><strong>두루누리 지원금은 매달 바뀝니다.</strong> 국민연금 EDI에서 받은 지원금 파일을 꼭 함께 넣습니다. 지난달 숫자를 그대로 쓰면 공제액이 틀립니다. 2026년 8월에 엑셀로 계산할 때 이 실수가 실제로 있었습니다.</li>
+            <li><strong>새 직원이 파일에서 만들어지면</strong> 직원 관리에서 지급주체(어린이집·사협), 식대 비과세, 월 기준시간을 확인합니다. 사협 지급 직원은 처음에 어린이집으로 잡힙니다.</li>
+            <li><strong>노란 경고</strong>는 막는 것이 아니라 확인하라는 뜻입니다. 근거가 맞으면 그대로 적용해도 됩니다.</li>
+          </ul>
+          <p class="guide-done">✓ 후임자가 혼자서 명세서·CSV·백업까지 만들었으면 완료</p>
+        </div>
+      </li>
+
+      <li class="card guide-step">
+        <div class="guide-number">3</div>
+        <div><p class="eyebrow">3. 문제가 생겼을 때</p><h2>증상별로 이렇게 합니다</h2>
+          <table class="handover-table">
+            <tr><th>주소를 열었는데 로그인 화면만 나오고 안 넘어감</th><td>Cloudflare Access의 이메일 목록에 내 이메일이 없는 것입니다. 1번 순서대로 이메일을 추가합니다. 계정 주인이 아니면 계정 주인에게 부탁합니다.</td></tr>
+            <tr><th>"다른 담당자가 먼저 저장함"이라고 뜸</th><td>두 사람이 거의 동시에 저장한 것입니다. 내 입력은 저장되지 않았습니다. 새로고침해 최신 자료를 받은 뒤 다시 입력합니다. 입력이 많았다면 새로고침 전에 JSON 백업을 받아 둡니다.</td></tr>
+            <tr><th>자료가 비어 있거나 예시 직원만 보임</th><td>공유 자료를 못 읽은 것입니다. 인터넷 연결과 로그인을 확인하고 새로고침합니다. 그래도 비어 있으면 가장 최근 JSON 백업을 <strong>출력·백업 → 백업 복원</strong>으로 넣습니다. 복원한 자료는 공유 저장 공간에 다시 올라갑니다.</td></tr>
+            <tr><th>Cloudflare 자체가 안 될 때 (비상)</th><td>GitHub 저장소에서 <strong>Code → Download ZIP</strong>으로 파일을 받아 풀고, <strong>index.html</strong>을 더블클릭하면 내 컴퓨터에서만 돌아갑니다. 최근 JSON 백업을 복원해 쓰고, 서버가 돌아오면 다시 백업을 올립니다. 이때 자료는 내 컴퓨터 브라우저에만 남으니 다른 담당자와 공유되지 않습니다.</td></tr>
+            <tr><th>파일을 넣었는데 "인식할 표가 없는 파일"이라고 함</th><td>포털 화면이 바뀌어 파일 모양이 달라진 것일 수 있습니다. 그 파일과 함께 "프로그램을 고칠 수 있는 사람"에게 알립니다. 급하면 <strong>보험·공제</strong> 화면의 표 붙여넣기로 숫자를 직접 넣을 수 있습니다.</td></tr>
+          </table>
+        </div>
+      </li>
+
+      <li class="card guide-step">
+        <div class="guide-number">4</div>
+        <div><p class="eyebrow">4. 1년에 한 번</p><h2>해가 바뀔 때 챙길 것</h2>
+          <ul>
+            <li><strong>근로소득 간이세액표.</strong> 보통 2월에 개정 여부가 나옵니다. 바뀌면 프로그램 안의 세금표를 교체해야 하는데 이것은 담당자가 할 수 없습니다. "프로그램을 고칠 수 있는 사람"에게 개정 소식을 알려 부탁합니다. 현재 들어 있는 표는 <strong>1. 시작</strong> 화면의 세액표 버전에서 볼 수 있습니다.</li>
+            <li><strong>연차.</strong> 새해 첫 달에 <strong>연차 관리</strong>에서 연도를 바꾸고 직원별 부여 일수를 넣습니다. 원장 연차 파일을 넣으면 함께 들어옵니다.</li>
+            <li><strong>기본급·근속수당 변경.</strong> 연석회의에서 정해지면 <strong>직원 관리</strong>에서 바꿉니다. 바꾼 달부터 적용되고 마감한 지난달은 바뀌지 않습니다.</li>
+            <li><strong>식대 비과세 한도</strong>처럼 법이 바뀌는 항목은 직원 관리의 비과세 금액을 고칩니다.</li>
+          </ul>
+        </div>
+      </li>
+
+      <li class="card guide-step">
+        <div class="guide-number">5</div>
+        <div><p class="eyebrow">5. 떠나는 담당자 확인표</p><h2>마지막 날 이 순서대로 정리합니다</h2>
+          <ol>
+            <li>처리 중인 급여월을 마감하고 JSON 백업을 받아 후임자에게 넘깁니다.</li>
+            <li>원본자료 폴더(엑셀·PDF)를 후임자 컴퓨터로 옮기고 내 컴퓨터에서는 지웁니다. 주민번호가 들어 있습니다.</li>
+            <li>Cloudflare: 후임자 이메일이 Access 목록에 있는지 확인하고 <strong>내 이메일을 뺍니다.</strong></li>
+            <li>Cloudflare와 GitHub 계정이 내 개인 이메일이면 후임자를 <strong>관리자(멤버)로 추가</strong>하거나 어린이집 공용 이메일로 소유권을 옮깁니다. 계정을 그냥 두고 떠나면 나중에 아무도 손댈 수 없게 됩니다.</li>
+            <li>보험 포털 3곳의 담당자 정보를 후임자로 바꾸고 비밀번호를 후임자가 새로 정하게 합니다.</li>
+            <li>세무사와 원장에게 새 담당자를 알립니다.</li>
+            <li>위 "계정과 연락처 목록" 빈칸이 모두 채워졌는지 확인합니다.</li>
+          </ol>
+          <p class="guide-done">✓ 내 이메일이 어디에도 남지 않고, 후임자가 혼자 열 수 있으면 인계 완료</p>
+        </div>
+      </li>
+    </ol>
+
+    <section class="card guide-extra">
+      <h2>처음부터 다시 설치해야 할 때 (개발자에게 보여 주는 부분)</h2>
+      <p>계정을 잃었거나 새 어린이집 계정으로 옮길 때만 필요합니다. 담당자가 직접 하기보다 이 부분을 "프로그램을 고칠 수 있는 사람"에게 보여 주면 됩니다. 자세한 기술 설명은 저장소의 README에 있습니다.</p>
+      <ol>
+        <li>GitHub에 저장소를 그대로 복사(fork 또는 이전)합니다.</li>
+        <li>Cloudflare 대시보드의 Workers &amp; Pages → KV에서 저장 공간(네임스페이스) 하나를 만들고, 그 ID를 저장소의 wrangler.toml에 적습니다.</li>
+        <li>Workers &amp; Pages → Create → Pages에서 GitHub 저장소를 연결합니다. 빌드 명령은 <code>sh scripts/build-static.sh</code>, 출력 폴더는 <code>dist</code>입니다.</li>
+        <li>Pages 프로젝트의 Settings → Access policy를 켭니다. Zero Trust의 해당 애플리케이션에 배포 주소를 도메인으로 넣고, 정책 Include를 Emails로 바꿔 담당자 이메일만 넣습니다. 이 단계 전에는 저장이 되지 않습니다.</li>
+        <li>담당자가 배포 주소를 열고 최근 JSON 백업을 <strong>백업 복원</strong>으로 넣으면 자료가 공유 저장 공간에 올라갑니다.</li>
+      </ol>
+    </section>
+
+    <div class="guide-final">
+      <p><strong>기억할 것은 하나입니다.</strong><br>Cloudflare 계정과 JSON 백업, 이 둘만 살아 있으면 언제든 되살릴 수 있습니다.</p>
+      <a class="button primary" href="index.html">급여 프로그램 열기</a>
+    </div>
+  </main>
+</body>
+</html>

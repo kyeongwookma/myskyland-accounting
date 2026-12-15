@@ -1,0 +1,185 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.Budget = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  // 예산 모형은 `(하늘땅어린이집) 2027년 사업계획(예산)_vN.xlsx`의 `27년 조합` 시트 계산식을 옮긴 것이다.
+  // 월 인덱스는 0(1월)~11(12월). 단가 중 [1~2월, 3~12월] 두 값을 갖는 것은 학년도(3월 시작)에 따라 바뀐다.
+  const MONTHS = 12;
+  const MONTH_LABELS = Array.from({ length: MONTHS }, (_, index) => `${index + 1}월`);
+  const CLASSES = [
+    { key: "nuri5", label: "누리 만5세", group: "nuri" },
+    { key: "nuri4", label: "누리 만4세", group: "nuri" },
+    { key: "nuri3", label: "누리 만3세", group: "nuri" },
+    { key: "infant2", label: "영아 만2세", group: "infant" },
+    { key: "infant1", label: "영아 만1세", group: "infant" }
+  ];
+
+  const won = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.round(number) : 0;
+  };
+  const ceil10 = (value) => Math.ceil(Number(value || 0) / 10) * 10;
+  const termRate = (pair, month) => won(Array.isArray(pair) ? pair[month < 2 ? 0 : 1] : pair);
+  const monthValue = (values, month) => won(Array.isArray(values) ? values[month] : values);
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  // 급여 규칙과 같다: 시간외수당 = (기본급 + 근속수당) / 월 기준시간 × 1.5 × 시간, 10원 단위 올림.
+  function overtimePay(staff) {
+    const hours = Number(staff.monthlyHours) || 0;
+    if (hours <= 0) return 0;
+    return ceil10(((won(staff.baseSalary) + won(staff.seniorityPay)) / hours) * 1.5 * (Number(staff.overtimeHours) || 0));
+  }
+
+  function monthlyPay(staff) {
+    return won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + overtimePay(staff);
+  }
+
+  const annualAllowance = (staff) => won(staff.holidayAllowance) + won(staff.outingAllowance) + won(staff.birthdayAllowance);
+  const isActive = (staff, month) => month + 1 >= (Number(staff.startMonth) || 1) && month + 1 <= (Number(staff.endMonth) || 12);
+
+  // 영아반 인센티브(결원 보전): 현원이 기준 인원 이상이고 정원 이하일 때 결원 1명당 단가를 준다.
+  // 원본 식 `IF(정원-현원<4, (정원-현원)*단가, 0)`과 같다(만2반 정원 7·기준 4, 만1반 정원 5·기준 3).
+  function infantIncentive(count, capacity, minCount, rate) {
+    if (count < minCount || count > capacity) return 0;
+    return (capacity - count) * rate;
+  }
+
+  function childCounts(plan, month) {
+    const counts = {};
+    for (const item of CLASSES) counts[item.key] = Math.max(0, won((plan.enrollment[item.key] || [])[month]));
+    counts.nuri = counts.nuri5 + counts.nuri4 + counts.nuri3;
+    counts.infant = counts.infant2 + counts.infant1;
+    counts.age45 = counts.nuri5 + counts.nuri4;
+    counts.total = counts.nuri + counts.infant;
+    return counts;
+  }
+
+  function calculateMonth(plan, month) {
+    const rates = plan.rates;
+    const counts = childCounts(plan, month);
+    const activeStaff = plan.staff.filter((staff) => isActive(staff, month));
+    const requiredCostSubsidy = counts.age45 * won(rates.requiredCostPerAge45);
+    const revenue = [];
+    const addRevenue = (key, label, group, amount) => revenue.push({ key, label, group, amount: won(amount) });
+
+    addRevenue("iSarang", "아이사랑(부모보육료 정부지원)", "government",
+      counts.nuri * termRate(rates.iSarangNuri, month) + counts.infant2 * termRate(rates.iSarangInfant2, month) + counts.infant1 * termRate(rates.iSarangInfant1, month));
+    addRevenue("institution", "영아 기관보육료", "government",
+      counts.infant2 * termRate(rates.institutionInfant2, month) + counts.infant1 * termRate(rates.institutionInfant1, month));
+    addRevenue("infantIncentive", "영아반 인센티브", "government",
+      infantIncentive(counts.infant2, won(rates.infant2Capacity), won(rates.infant2MinCount), termRate(rates.institutionInfant2, month))
+      + infantIncentive(counts.infant1, won(rates.infant1Capacity), won(rates.infant1MinCount), termRate(rates.institutionInfant1, month)));
+    addRevenue("seondo", "유아 급식비(선도교육청)", "government", counts.nuri * won(rates.seondoPerNuri));
+    addRevenue("nuriOperation", "누리과정운영비", "government", counts.nuri * won(rates.nuriOperationPerNuri));
+    addRevenue("nuriExtra", "누리추가지원금", "government", counts.nuri * won(rates.nuriExtraPerNuri));
+    addRevenue("requiredCost", "필요경비 보조금(만4·5세)", "government", requiredCostSubsidy);
+    addRevenue("operation", "운영비지원금", "government", counts.total * won(rates.operationPerChild));
+    addRevenue("mealSubsidy", "급식비지원금", "government", counts.total * won(rates.mealSubsidyPerChild));
+    addRevenue("infantOperation", "영아 운영비·표준보육", "government",
+      counts.infant * won(rates.infantOperationPerInfant) + (counts.infant > 0 ? won(rates.infantClassFixed) : 0));
+    plan.fixedSubsidies.forEach((item, index) => addRevenue(`subsidy-${index}`, item.name || "보조금", "government", monthValue(item.months, month)));
+    addRevenue("memberFee", "조합비", "parent", counts.total * won(rates.memberFee));
+    addRevenue("cleaningFee", "청소비", "parent", counts.total * won(rates.cleaningFee));
+    addRevenue("churchFee", "공공교회비", "parent", counts.total * won(rates.churchFee));
+    addRevenue("deficitShare", "적자분담금", "parent", counts.total * won(rates.deficitSharePerChild));
+
+    const cost = [];
+    const addCost = (key, label, group, amount) => cost.push({ key, label, group, amount: won(amount) });
+    const pays = activeStaff.map((staff) => ({ staff, pay: monthlyPay(staff) }));
+    pays.forEach(({ staff, pay }) => addCost(`staff-${staff.id}`, `급여: ${staff.role || "직원"}`, "personnel", pay));
+    addCost("insurance", "4대보험 회사부담", "personnel", activeStaff.length * won(plan.staffCost.employerInsurancePerHead));
+    addCost("allowance", "명절·들살이·생일수당", "personnel", sum(activeStaff.map(annualAllowance)) / 12);
+    addCost("retirement", "퇴직급여 적립", "personnel", sum(pays.filter(({ staff }) => staff.retirement !== false).map(({ pay }) => pay)) / 12);
+    addCost("directorTreatment", "원장 처우개선비(사협)", "personnel", won(plan.staffCost.directorTreatment));
+    const teacherPays = pays.filter(({ staff }) => staff.kind === "teacher").map(({ pay }) => pay);
+    const sabbatical = (plan.staffCost.sabbaticalMonths || []).includes(month + 1) && teacherPays.length ? sum(teacherPays) / teacherPays.length : 0;
+    addCost("sabbatical", "안식월 대체", "personnel", sabbatical);
+    const bonus = plan.bonus || {};
+    const bonusStarted = month + 1 >= (Number(bonus.fromMonth) || 1);
+    const bonusSteps = bonus.enabled && bonusStarted ? Math.min(won(bonus.maxSteps), Math.max(0, counts.total - won(bonus.baseChildren))) : 0;
+    addCost("bonus", "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
+    addCost("meals", "급간식비", "operation", won(plan.meal.costPerMeal) * (Number(plan.meal.days) || 0) * (counts.total + activeStaff.length));
+    addCost("specialActivity", "특별활동비(필요경비 지출)", "operation", plan.specialActivityFollowsSubsidy ? requiredCostSubsidy : 0);
+    addCost("churchCost", "공공교회비 납부", "operation", counts.total * won(rates.churchFee));
+    plan.expenses.forEach((item, index) => addCost(`expense-${index}`, item.name || "비용", item.group || "operation", monthValue(item.months, month)));
+
+    const revenueTotal = sum(revenue.map((line) => line.amount));
+    const costTotal = sum(cost.map((line) => line.amount));
+    return { month, counts, staffCount: activeStaff.length, revenue, cost, revenueTotal, costTotal, profit: revenueTotal - costTotal };
+  }
+
+  function calculate(plan) {
+    const months = Array.from({ length: MONTHS }, (_, month) => calculateMonth(plan, month));
+    const cash = [];
+    let balance = won(plan.cash.startingCash);
+    let firstNegativeMonth = null;
+    months.forEach((result, month) => {
+      balance += result.profit - won(plan.cash.loanPrincipal) - monthValue(plan.cash.capitalRefunds, month) + monthValue(plan.cash.newCapital, month);
+      cash.push(balance);
+      if (balance < 0 && firstNegativeMonth === null) firstNegativeMonth = month + 1;
+    });
+    const regularMonths = months.slice(2);
+    return {
+      months,
+      cash,
+      revenueTotal: sum(months.map((item) => item.revenueTotal)),
+      costTotal: sum(months.map((item) => item.costTotal)),
+      profit: sum(months.map((item) => item.profit)),
+      marchToDecemberAverage: Math.round(sum(regularMonths.map((item) => item.profit)) / regularMonths.length),
+      endingCash: cash[MONTHS - 1],
+      minimumCash: Math.min(...cash),
+      firstNegativeMonth
+    };
+  }
+
+  function withExtraChildren(plan, classKey, extra, fromMonth) {
+    const next = clone(plan);
+    next.enrollment[classKey] = next.enrollment[classKey].map((count, month) => (month >= fromMonth ? won(count) + extra : won(count)));
+    return next;
+  }
+
+  // 지정 반에 원아 1명을 fromMonth(기본 3월)부터 더했을 때 월평균 손익 개선액.
+  function marginalChild(plan, classKey, fromMonth = 2) {
+    const before = calculate(plan).profit;
+    const after = calculate(withExtraChildren(plan, classKey, 1, fromMonth)).profit;
+    return Math.round((after - before) / (MONTHS - fromMonth));
+  }
+
+  // 지정 반에 원아를 몇 명 더해야 연 손익이 0 이상이 되는지. 반환값의 children은 추가 후 fromMonth의 전체 원아 수.
+  function breakEven(plan, classKey = "nuri3", fromMonth = 2, limit = 40) {
+    for (let extra = 0; extra <= limit; extra += 1) {
+      const candidate = extra ? withExtraChildren(plan, classKey, extra, fromMonth) : plan;
+      if (calculate(candidate).profit >= 0) return { extra, children: childCounts(candidate, fromMonth).total };
+    }
+    return null;
+  }
+
+  function validatePlan(plan, result) {
+    const issues = [];
+    for (const item of CLASSES) {
+      (plan.enrollment[item.key] || []).forEach((count, month) => {
+        if (!Number.isInteger(Number(count)) || Number(count) < 0) issues.push({ level: "error", message: `${MONTH_LABELS[month]} ${item.label} 원아 수는 0 이상의 정수여야 합니다.` });
+      });
+    }
+    result.months.forEach((monthResult, month) => {
+      if (monthResult.counts.infant2 > won(plan.rates.infant2Capacity)) issues.push({ level: "warning", message: `${MONTH_LABELS[month]} 영아 만2세 ${monthResult.counts.infant2}명이 정원 ${won(plan.rates.infant2Capacity)}명을 넘습니다.` });
+      if (monthResult.counts.infant1 > won(plan.rates.infant1Capacity)) issues.push({ level: "warning", message: `${MONTH_LABELS[month]} 영아 만1세 ${monthResult.counts.infant1}명이 정원 ${won(plan.rates.infant1Capacity)}명을 넘습니다.` });
+    });
+    const minimumWage = won(plan.minimumWage);
+    plan.staff.forEach((staff) => {
+      const hours = Number(staff.monthlyHours) || 0;
+      const label = staff.role || "직원";
+      if (hours <= 0) { issues.push({ level: "error", message: `${label}: 월 기준시간이 0 이하입니다.` }); return; }
+      const fixedHourly = (won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay)) / hours;
+      if (minimumWage && fixedHourly < minimumWage) issues.push({ level: "error", message: `${label}: 고정급 시급 ${Math.floor(fixedHourly).toLocaleString("ko-KR")}원이 최저시급 ${minimumWage.toLocaleString("ko-KR")}원보다 낮습니다.` });
+    });
+    if (result.firstNegativeMonth) issues.push({ level: "error", message: `${result.firstNegativeMonth}월 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
+    return issues;
+  }
+
+  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
+});

@@ -88,5 +88,18 @@ const zip = zipStored({"xl/workbook.xml":workbook,"xl/_rels/workbook.xml.rels":r
   assert.equal(Importers.decodeText(eucKr.buffer.slice(eucKr.byteOffset,eucKr.byteOffset+4)),"성명","EUC-KR 자동 인식");
   assert.equal(Importers.decodeText(new TextEncoder().encode("성명").buffer),"성명","UTF-8 그대로");
 
+  // 2026년 8월 포털 파일 형태: 빈 줄로 시작하는 CSV, 헤더에 &#xa; 줄바꿈이 든 고용보험 XLSX, "26년 8월 연차 사용 현황" 제목
+  const blankLead=Importers.parseDelimited("\r\n\r\n순번,가입자명,결정보험료\r\n1,홍길동,200000");
+  assert.deepEqual(blankLead,[["순번","가입자명","결정보험료"],["1","홍길동","200000"]],"앞 빈 줄이 있어도 쉼표 구분자 인식");
+  const hexShared=`<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>근로자명</t></si><si><t>보험료합계(①+②+③)</t></si><si><t>근로자실업&#xa;급여보험료</t></si><si><t>홍길동</t></si></sst>`;
+  const hexSheet=`<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>0</v></c><c r="B2" t="s"><v>2</v></c></row><row r="3"><c r="A3" t="s"><v>3</v></c><c r="B3"><v>18000</v></c></row></sheetData></worksheet>`;
+  const hexZip=zipStored({"xl/workbook.xml":workbook,"xl/_rels/workbook.xml.rels":rels,"xl/sharedStrings.xml":hexShared,"xl/worksheets/sheet1.xml":hexSheet});
+  const employment=Importers.analyzeSheets(await Importers.readXlsx(hexZip.buffer.slice(hexZip.byteOffset,hexZip.byteOffset+hexZip.byteLength)),"2-3 고용보험.xlsx");
+  assert.equal(employment.groups[0]?.kind,"employment","&#xa; 헤더의 고용보험 표 인식");
+  assert.equal(employment.groups[0].items[0].record.employmentTotal,18000);
+  const prefixed=Importers.analyzeSheets([{name:"26년 08월",rows:[[" 2026년 08월 시간외 수당 "],["주","구름","햇살","합"],["긴회의",3,0,3],["총 합",3,0,3],[],["26년 8월 연차 사용 현황"],["","구름","햇살"],["총연차",16,15],["소진횟수",0,0],["잔여연차",8.5,15]]}],"시간외 정리자료.xlsx","2026-08");
+  assert.deepEqual(prefixed.groups.map((g)=>g.kind),["overtime","leave"],"월 접두가 붙은 연차 표 인식");
+  assert.deepEqual(prefixed.groups[1].items[0].leave,{granted:16,used:7.5,balance:8.5});
+
   console.log("자료 가져오기 테스트 통과: XLSX/CSV 판독, 급여표·보험 자동 분류, 월 인식, EUC-KR");
 })().catch((error) => { console.error(error); process.exitCode = 1; });

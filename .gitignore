@@ -4,8 +4,16 @@ dist/
 .codepresso/
 # 원본 자료(주민번호·비밀번호 평문 포함): 월별 폴더로 보관, 저장소에 올리지 않음
 원본자료/
+# 결산·사업계획·인수인계 원본(비밀번호·계좌·원아 실명 평문 포함)
+하늘땅 결산자료/
+# 연봉협상 등 분석 산출물(교사 급여 포함)
+작업자료/
+# 루트에 임시로 둔 엑셀(급여·원아 실명 포함)
+/*.xlsx
+/*.xls
 
 automation/node_modules/
 automation/.profile/
 __pycache__/
 .wrangler/
+dist-budget/

@@ -17,7 +17,7 @@
   };
   const xmlText = (value) => String(value || "")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+    .replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
   const colIndex = (ref) => {
     const letters = String(ref || "").match(/^[A-Z]+/i)?.[0]?.toUpperCase() || "A";
     let out = 0;
@@ -32,7 +32,8 @@
 
   function parseDelimited(text, delimiter) {
     const source = String(text || "").replace(/^\ufeff/, "");
-    const separator = delimiter || ((source.split(/\r?\n/, 1)[0].match(/\t/g) || []).length >= (source.split(/\r?\n/, 1)[0].match(/,/g) || []).length ? "\t" : ",");
+    const firstLine = source.split(/\r?\n/).find((line) => line.trim() !== "") || "";
+    const separator = delimiter || ((firstLine.match(/\t/g) || []).length >= (firstLine.match(/,/g) || []).length ? "\t" : ",");
     const rows = [[]]; let cell = "", quoted = false;
     for (let i = 0; i < source.length; i++) {
       const char = source[i];
@@ -256,7 +257,7 @@
       }
       if(items.length){results.push({kind:"overtime",label:"시간외 합계",items});break;}
     }
-    const marker=rows.findIndex((row)=>row.some((value)=>normalize(value)==="연차사용현황"));
+    const marker=rows.findIndex((row)=>row.some((value)=>normalize(value).endsWith("연차사용현황")));
     if(marker>=0){
       const aliasRow=rows.slice(marker+1).findIndex((row)=>row.filter((v)=>cleanName(v)).length>=2)+marker+1;
       const totalRow=rows.findIndex((row,index)=>index>aliasRow && normalize(row[0])==="총연차");

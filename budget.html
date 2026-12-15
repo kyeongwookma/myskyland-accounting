@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>하늘땅 예산·원아 시뮬레이션</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">하늘땅 어린이집</p>
+      <h1>예산·원아 시뮬레이션</h1>
+    </div>
+    <div class="header-actions">
+      <span id="save-status" class="save-status">이 브라우저에 저장됨</span>
+      <a class="button ghost" href="index.html">급여 화면</a>
+    </div>
+  </header>
+
+  <section class="budget-bar" aria-label="시나리오">
+    <label>시나리오 <select id="scenario-select"></select></label>
+    <label>이름 <input id="scenario-name" type="text"></label>
+    <div class="row-actions">
+      <button id="duplicate-scenario" class="button secondary" type="button">복제</button>
+      <button id="delete-scenario" class="button ghost" type="button">삭제</button>
+      <button id="reset-scenarios" class="button ghost" type="button">2027 기본안 다시 불러오기</button>
+      <button id="export-json" class="button ghost" type="button">JSON 백업</button>
+      <label class="button ghost file-button">백업 복원<input id="import-json" type="file" accept="application/json,.json"></label>
+      <button id="export-csv" class="button ghost" type="button">월별 결과 CSV</button>
+    </div>
+  </section>
+
+  <main>
+    <section class="budget-summary" aria-label="요약">
+      <div class="card budget-stat"><span>연 손익</span><strong id="stat-profit"></strong><small id="stat-revenue-cost"></small></div>
+      <div class="card budget-stat"><span>3~12월 월평균 손익</span><strong id="stat-average"></strong><small>행사·안식월 포함</small></div>
+      <div class="card budget-stat"><span>손익분기</span><strong id="stat-break-even"></strong><small>3월부터 누리 만3세를 더한다고 가정</small></div>
+      <div class="card budget-stat"><span>12월 말 현금</span><strong id="stat-cash"></strong><small id="stat-cash-note"></small></div>
+      <div class="card budget-stat wide"><span>원아 1명 추가 시 월 손익 개선(3월부터)</span><strong id="stat-marginal"></strong></div>
+    </section>
+    <section id="budget-issues" class="review-list" aria-live="polite"></section>
+
+    <nav class="tabs budget-tabs" aria-label="입력 단계">
+      <button data-tab="enrollment" class="active" type="button">1. 원아 수</button>
+      <button data-tab="rates" type="button">2. 단가·보조금</button>
+      <button data-tab="staff" type="button">3. 인건비</button>
+      <button data-tab="expenses" type="button">4. 기타 비용</button>
+      <button data-tab="cash" type="button">5. 현금·성과금</button>
+      <button data-tab="results" type="button">6. 월별 결과</button>
+      <button data-tab="compare" type="button">7. 시나리오 비교</button>
+    </nav>
+
+    <section id="tab-enrollment" class="budget-tab active"></section>
+    <section id="tab-rates" class="budget-tab"></section>
+    <section id="tab-staff" class="budget-tab"></section>
+    <section id="tab-expenses" class="budget-tab"></section>
+    <section id="tab-cash" class="budget-tab"></section>
+    <section id="tab-results" class="budget-tab"></section>
+    <section id="tab-compare" class="budget-tab"></section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="data/budget-2027.js"></script>
+  <script src="budget.js"></script>
+  <script src="budget-app.js"></script>
+</body>
+</html>
