@@ -5,12 +5,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  // 2027년 예산 v5(`작업자료/2027 사업계획/(하늘땅어린이집) 2027년 사업계획(예산)_v5.xlsx`)의 기본 가정.
-  // 3월부터 유아 5명·영아 5명(영아는 2024년생 만2세 2명, 2025년생 만1세 3명, 2026-12-15 확인).
-  // 3월 신입 2025년생 중 2명이 2월에 한 달 먼저 등원한다(2026-12-16 확인). 2월은 2026학년도라 이 2명은 만0세반이다.
+  // 2027년 예산 v4(`작업자료/2027 사업계획/(하늘땅어린이집) 2027년 사업계획(예산)_v4.xlsx`)의 기본 가정.
+  // 3월부터 유아 5명·영아 5명(2026-12-15 확인). 3월 신입 중 2명은 2월에 한 달 먼저 등원한다(2026-12-16 확인).
   // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
   // 직원은 실명 대신 역할로만 적는다. 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-16(3차)";
+  const UPDATED = "2026-12-16(2차)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -27,21 +26,16 @@
         nuri5: fill(6, 3),
         nuri4: fill(3, 0),
         nuri3: fill(0, 2),
-        // 1~2월은 2026학년도 반(2023년생 만2세 4명, 2024년생 만1세 2명). 3월부터 2024년생은 만2세, 2025년생 신입 3명은 만1세.
         infant2: fill(4, 2),
-        infant1: fill(2, 3),
-        // 2월에 먼저 오는 2025년생 2명(2026학년도 만0세반).
-        infant0: only(2, 2)
+        // 2월: 3월 신입 2명이 영아 작은반에 먼저 들어와 전체 17명이 된다.
+        infant1: [2, 4, ...Array(10).fill(3)]
       },
       rates: {
         iSarangNuri: [411000, 411000],
         iSarangInfant2: [414000, 414000],
         iSarangInfant1: [500000, 515000],
-        // 2026년 0세반 보육료 지원단가(부모보육료 584,000원, 기관보육료 693,000원). 3월부터는 만0세반이 없다.
-        iSarangInfant0: [584000, 584000],
         institutionInfant2: [256200, 256200],
         institutionInfant1: [376950, 376950],
-        institutionInfant0: [693000, 693000],
         infant2Capacity: 7,
         infant2MinCount: 4,
         infant1Capacity: 5,
@@ -168,7 +162,7 @@
   function infantMixPlan() {
     const plan = basePlan();
     plan.enrollment.infant2 = fill(4, 3);
-    plan.enrollment.infant1 = fill(2, 2);
+    plan.enrollment.infant1 = [2, 4, ...Array(10).fill(2)];
     return plan;
   }
 

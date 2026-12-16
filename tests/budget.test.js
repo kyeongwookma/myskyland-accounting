@@ -6,34 +6,29 @@ const Defaults = require("../data/budget-2027.js");
 
 const scenarioPlan = (id) => Defaults.scenarios().find((item) => item.id === id).plan;
 
-// 기대값은 2027년 예산 v5 엑셀(`27년 조합` 시트)을 수식 계산기로 다시 계산한 결과다.
+// 기대값은 2027년 예산 v4 엑셀(`27년 조합` 시트)을 수식 계산기로 다시 계산한 결과다.
 const base = Defaults.basePlan();
 const result = Budget.calculate(base);
-assert.equal(result.revenueTotal, 211301500, "기본안 연 수입");
+assert.equal(result.revenueTotal, 210878350, "기본안 연 수입");
 assert.equal(result.costTotal, 247798150, "기본안 연 지출");
-assert.equal(result.profit, -36496650, "기본안 연 손익");
-assert.deepEqual(result.months.map((month) => month.profit), [1285670, 3959070, -3153220, -3633220, -4453220, -5392815, -3153220, -3153220, -3153220, -3653220, -5553220, -6442815], "기본안 월별 손익");
+assert.equal(result.profit, -36919800, "기본안 연 손익");
+assert.deepEqual(result.months.map((month) => month.profit), [1285670, 3535920, -3153220, -3633220, -4453220, -5392815, -3153220, -3153220, -3153220, -3653220, -5553220, -6442815], "기본안 월별 손익");
 assert.deepEqual(result.months.map((month) => month.counts.total), [15, 17, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], "1월 15명, 2월 17명(신입 2명 조기 등원), 3월부터 10명");
-assert.deepEqual(result.months.map((month) => month.counts.infant1), [2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "만1세: 1~2월 2명, 3월부터 신입 3명");
-
-// 2월에 먼저 오는 2명은 2026학년도 만0세반 단가(부모보육료 584,000원, 기관보육료 693,000원)로 받는다.
-assert.equal(result.months[1].revenue.find((line) => line.key === "iSarang").amount, 6 * 411000 + 3 * 411000 + 4 * 414000 + 2 * 500000 + 2 * 584000, "2월 아이사랑");
-assert.equal(result.months[1].revenue.find((line) => line.key === "institution").amount, 4 * 256200 + 2 * 376950 + 2 * 693000, "2월 기관보육료");
 
 // 같은 영아 5명이라도 반 구성에 따라 영아반 인센티브가 달라진다.
 const infantMix = Budget.calculate(scenarioPlan("infant-mix-2027"));
-assert.equal(infantMix.profit, -46253150, "만2 3·만1 2면 두 반 모두 인센티브 기준 미달");
+assert.equal(infantMix.profit, -46676300, "만2 3·만1 2면 두 반 모두 인센티브 기준 미달");
 assert.equal(infantMix.months[2].revenue.find((line) => line.key === "infantIncentive").amount, 0);
 assert.equal(result.months[2].revenue.find((line) => line.key === "infantIncentive").amount, 753900, "만1반 3명은 결원 2명분");
 
 const infant2Plan = Defaults.basePlan();
 infant2Plan.enrollment.infant2 = infant2Plan.enrollment.infant2.map((count, month) => (month >= 2 ? 4 : count));
-assert.equal(Budget.calculate(infant2Plan).profit, -7212650, "만2세 4명이면 만2반 인센티브도 생긴다");
+assert.equal(Budget.calculate(infant2Plan).profit, -7635800, "만2세 4명이면 만2반 인센티브도 생긴다");
 
 // 영아반 보조교사 인건비 지원이 빠지면 적자가 그만큼(월 1,202,830원 × 12) 커진다.
 const noAssistantSubsidy = Defaults.basePlan();
 noAssistantSubsidy.fixedSubsidies.find((item) => item.name.startsWith("영아반 보조교사 인건비 지원")).months = Array(12).fill(0);
-assert.equal(Budget.calculate(noAssistantSubsidy).profit, -36496650 - 1202830 * 12);
+assert.equal(Budget.calculate(noAssistantSubsidy).profit, -36919800 - 1202830 * 12);
 
 // 영아반 인센티브 경계: 기준 인원 미만·정원 초과는 0, 기준 이상이면 결원 × 단가.
 assert.equal(Budget.infantIncentive(3, 7, 4, 256200), 0, "만2세 3명은 기준 미달");

@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "skyland-budget";
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 2;
   const { MONTHS, MONTH_LABELS, CLASSES } = Budget;
   const $ = (selector) => document.querySelector(selector);
   const fmt = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
@@ -29,16 +29,6 @@
         for (const staff of item.plan.staff) staff.extraPay = staff.extraPay || 0;
       }
       parsed.schemaVersion = 2;
-    }
-    // v2 → v3: 영아 만0세 반(enrollment.infant0)과 그 단가가 생겼다. 예전 시나리오는 만0세 0명으로 둔다.
-    if (parsed.schemaVersion === 2) {
-      const defaults = BUDGET_2027.basePlan();
-      for (const item of parsed.scenarios) {
-        item.plan.enrollment.infant0 = item.plan.enrollment.infant0 || Array(MONTHS).fill(0);
-        item.plan.rates.iSarangInfant0 = item.plan.rates.iSarangInfant0 || defaults.rates.iSarangInfant0;
-        item.plan.rates.institutionInfant0 = item.plan.rates.institutionInfant0 || defaults.rates.institutionInfant0;
-      }
-      parsed.schemaVersion = 3;
     }
     if (parsed.schemaVersion !== SCHEMA_VERSION || !Array.isArray(parsed.scenarios) || !parsed.scenarios.length) throw new Error(`지원하지 않는 저장 형식(schemaVersion ${parsed.schemaVersion})`);
     return parsed;
@@ -96,7 +86,7 @@
     const rows = CLASSES.map((item) => `<tr><th scope="row">${item.label}</th>${MONTH_LABELS.map((label, month) => `<td>${numberInput(`enrollment.${item.key}.${month}`, { label: `${label} ${item.label}` })}</td>`).join("")}<td><button class="button ghost small" type="button" data-copy-march="${item.key}">3월 값 → 12월까지</button></td></tr>`).join("");
     const totals = `<tr class="calculated-cell"><th scope="row">원아 합계</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="children-${month}"></td>`).join("")}<td></td></tr>`
       + `<tr class="calculated-cell"><th scope="row">직원 수</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="staff-count-${month}"></td>`).join("")}<td></td></tr>`;
-    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><p class="muted">반 연령은 만 나이 학년도 기준입니다(엑셀·카톡의 "3세반"은 한국식 나이로 2024년생). 2027 기본안은 3월 신입 2025년생 3명 중 2명이 2월에 먼저 등원해 2월이 17명입니다. 2월은 2026학년도라 이 2명은 만0세반 단가(부모보육료 584,000원, 기관보육료 693,000원)로 계산합니다. 3월부터 원아가 충원 기준(3번 탭) 이상이면 정교사 1명이 늘어 직원 수에 나타납니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
+    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><p class="muted">2027 기본안은 3월 신입 2명이 2월에 먼저 등원해 2월이 17명입니다(1~2월 단가로 근사). 3월부터 원아가 충원 기준(3번 탭) 이상이면 정교사 1명이 늘어 직원 수에 나타납니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
   }
 
   function rateRow(label, key, note = "") {
@@ -114,10 +104,8 @@
       ${rateRow("아이사랑(누리)", "iSarangNuri", "누리 1명당")}
       ${rateRow("아이사랑(영아 만2세)", "iSarangInfant2", "만2세 1명당")}
       ${rateRow("아이사랑(영아 만1세)", "iSarangInfant1", "만1세 1명당")}
-      ${rateRow("아이사랑(영아 만0세)", "iSarangInfant0", "만0세 1명당")}
       ${rateRow("기관보육료(만2세)", "institutionInfant2", "만2세 1명당. 영아반 인센티브 결원 단가로도 쓴다")}
       ${rateRow("기관보육료(만1세)", "institutionInfant1", "만1세 1명당. 영아반 인센티브 결원 단가로도 쓴다")}
-      ${rateRow("기관보육료(만0세)", "institutionInfant0", "만0세 1명당. 만0세반 인센티브는 반영하지 않음")}
       ${rateRow("유아 급식비(선도교육청)", "seondoPerNuri", "누리 1명당")}
       ${rateRow("누리과정운영비", "nuriOperationPerNuri", "누리 1명당")}
       ${rateRow("누리추가지원금", "nuriExtraPerNuri", "누리 1명당")}
@@ -261,23 +249,15 @@
     $("#stat-break-even").textContent = breakEven ? (breakEven.extra === 0 ? "이미 흑자" : `원아 ${breakEven.children}명(+${breakEven.extra}명)`) : "40명 추가로도 적자";
     const hiring = current.hiring || {};
     const hireFloor = Budget.won(hiring.minChildren);
-    let hireNote = "";
-    if (hiring.enabled && breakEven && breakEven.children < hireFloor) {
-      const withHire = Budget.breakEven(current, "nuri3", 2, 40, hireFloor);
-      hireNote = withHire ? ` · 충원하면 ${withHire.children}명` : "";
-    } else if (hiring.enabled) {
-      const noHirePlan = Budget.clone(current);
-      noHirePlan.hiring.enabled = false;
-      const noHire = Budget.breakEven(noHirePlan);
-      hireNote = noHire && (!breakEven || noHire.children !== breakEven.children) ? ` · 충원하지 않으면 ${noHire.children}명` : "";
-    }
+    const withHire = hiring.enabled && breakEven && breakEven.children < hireFloor ? Budget.breakEven(current, "nuri3", 2, 40, hireFloor) : null;
     $("#stat-break-even-note").textContent = "3월부터 누리 만3세를 더한다고 가정"
-      + (hiring.enabled ? ` · ${hireFloor}명부터 정교사 1명 충원 반영` : " · 교사 충원 미반영") + hireNote;
+      + (hiring.enabled ? ` · ${hireFloor}명부터 정교사 1명 충원 반영` : " · 교사 충원 미반영")
+      + (withHire ? ` · 충원하면 ${withHire.children}명` : "");
     $("#stat-cash").textContent = `${fmt(result.endingCash)}원`;
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${result.firstNegativeMonth}월부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
-    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(현행 처우 유지, 2월 17명(조기 등원 2명은 만0세반), 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(현행 처우 유지, 2월 17명, 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "주의"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;
