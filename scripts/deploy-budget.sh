@@ -13,16 +13,7 @@ mkdir -p "$out/public/data" "$out/functions"
 cp "$project_dir/budget.js" "$project_dir/budget-app.js" "$project_dir/styles.css" "$out/public/"
 cp "$project_dir/data/budget-2027.js" "$out/public/data/"
 # 이 사이트에는 급여 화면이 없으므로 머리말의 급여 화면 링크를 로그아웃 링크로 바꾼다.
-logout='<a class="button ghost" href="/__logout">로그아웃</a>'
-# 이사회용 협상안 비교(작업자료, git 제외)는 있으면 같은 잠금 아래 /negotiation.html·.pdf로 올리고 머리말에 링크를 단다.
-report_dir="$project_dir/작업자료/2027 연봉협상"
-report_link=""
-if [ -f "$report_dir/2027 연석회의 협상안 비교.html" ]; then
-  cp "$report_dir/2027 연석회의 협상안 비교.html" "$out/public/negotiation.html"
-  [ -f "$report_dir/2027 연석회의 협상안 비교.pdf" ] && cp "$report_dir/2027 연석회의 협상안 비교.pdf" "$out/public/negotiation.pdf"
-  report_link='<a class="button ghost" href="/negotiation.html">협상안 비교</a>'
-fi
-sed "s#<a class=\"button ghost\" href=\"index.html\">급여 화면</a>#$report_link$logout#" "$project_dir/budget.html" > "$out/public/index.html"
+sed 's#<a class="button ghost" href="index.html">급여 화면</a>#<a class="button ghost" href="/__logout">로그아웃</a>#' "$project_dir/budget.html" > "$out/public/index.html"
 cp "$out/public/index.html" "$out/public/budget.html"
 cp "$project_dir/deploy/budget/functions/_middleware.js" "$project_dir/deploy/budget/functions/package.json" "$out/functions/"
 echo "예산 사이트 파일 생성: $out"

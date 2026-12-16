@@ -55,7 +55,6 @@ python3 -m http.server 4173
 1. 처음 한 번 `npx wrangler login`으로 Cloudflare 계정에 로그인합니다(브라우저가 열림).
 2. `sh scripts/deploy-budget.sh --password`를 실행하고 비밀번호를 입력합니다. `skyland-budget` 프로젝트가 만들어지고 `https://skyland-budget.pages.dev`에 올라갑니다.
 3. 이후 화면이나 기본값을 고치면 `sh scripts/deploy-budget.sh`만 다시 실행합니다. 비밀번호를 바꿀 때는 `--password`를 다시 붙입니다. 바꾸면 기존 로그인이 모두 풀립니다.
-4. `작업자료/2027 연봉협상/2027 연석회의 협상안 비교.html`(과 같은 이름의 `.pdf`)이 있으면 함께 올라갑니다. 주소는 `/negotiation`, `/negotiation.pdf`이고, 머리말에 `협상안 비교` 링크가 생깁니다. 같은 비밀번호로 잠기며 저장소에는 올리지 않습니다.
 
 비밀번호는 Cloudflare 비밀 변수(`BUDGET_PASSWORD`)에만 저장되고 저장소에는 없습니다. 비밀번호가 설정되지 않으면 사이트는 열리지 않습니다. 기본값에 직원별 급여(역할 기준)가 들어 있으므로 비밀번호는 담당자끼리만 공유합니다. 각자 입력한 값은 각자 브라우저에만 남습니다.
 
