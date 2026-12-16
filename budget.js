@@ -35,20 +35,11 @@
   }
 
   function monthlyPay(staff) {
-    return won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + won(staff.extraPay) + overtimePay(staff);
+    return won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + overtimePay(staff);
   }
 
   const annualAllowance = (staff) => won(staff.holidayAllowance) + won(staff.outingAllowance) + won(staff.birthdayAllowance);
   const isActive = (staff, month) => month + 1 >= (Number(staff.startMonth) || 1) && month + 1 <= (Number(staff.endMonth) || 12);
-
-  // 교사 충원 규칙: 적용 시작월부터 원아가 기준 인원 이상인 달에는 충원 교사 1명을 직원에 더한다.
-  // 1~2월은 지난 학년도 반 구성이라 기본값은 3월부터 적용한다.
-  function hiredStaff(plan, month, counts) {
-    const hiring = plan.hiring;
-    if (!hiring || !hiring.enabled || !hiring.staff) return [];
-    if (month + 1 < (Number(hiring.fromMonth) || 1) || counts.total < won(hiring.minChildren)) return [];
-    return [{ ...hiring.staff, id: "hired-teacher", startMonth: 1, endMonth: 12 }];
-  }
 
   // 영아반 인센티브(결원 보전): 현원이 기준 인원 이상이고 정원 이하일 때 결원 1명당 단가를 준다.
   // 원본 식 `IF(정원-현원<4, (정원-현원)*단가, 0)`과 같다(만2반 정원 7·기준 4, 만1반 정원 5·기준 3).
@@ -70,7 +61,7 @@
   function calculateMonth(plan, month) {
     const rates = plan.rates;
     const counts = childCounts(plan, month);
-    const activeStaff = plan.staff.filter((staff) => isActive(staff, month)).concat(hiredStaff(plan, month, counts));
+    const activeStaff = plan.staff.filter((staff) => isActive(staff, month));
     const requiredCostSubsidy = counts.age45 * won(rates.requiredCostPerAge45);
     const revenue = [];
     const addRevenue = (key, label, group, amount) => revenue.push({ key, label, group, amount: won(amount) });
@@ -110,7 +101,7 @@
     const bonus = plan.bonus || {};
     const bonusStarted = month + 1 >= (Number(bonus.fromMonth) || 1);
     const bonusSteps = bonus.enabled && bonusStarted ? Math.min(won(bonus.maxSteps), Math.max(0, counts.total - won(bonus.baseChildren))) : 0;
-    addCost("bonus", bonus.label || "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
+    addCost("bonus", "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
     addCost("meals", "급간식비", "operation", won(plan.meal.costPerMeal) * (Number(plan.meal.days) || 0) * (counts.total + activeStaff.length));
     addCost("specialActivity", "특별활동비(필요경비 지출)", "operation", plan.specialActivityFollowsSubsidy ? requiredCostSubsidy : 0);
     addCost("churchCost", "공공교회비 납부", "operation", counts.total * won(rates.churchFee));
@@ -159,12 +150,10 @@
   }
 
   // 지정 반에 원아를 몇 명 더해야 연 손익이 0 이상이 되는지. 반환값의 children은 추가 후 fromMonth의 전체 원아 수.
-  // minChildren을 주면 그 인원 이상에서만 찾는다(예: 교사 충원 기준 인원 이상일 때의 손익분기).
-  function breakEven(plan, classKey = "nuri3", fromMonth = 2, limit = 40, minChildren = 0) {
+  function breakEven(plan, classKey = "nuri3", fromMonth = 2, limit = 40) {
     for (let extra = 0; extra <= limit; extra += 1) {
       const candidate = extra ? withExtraChildren(plan, classKey, extra, fromMonth) : plan;
-      const children = childCounts(candidate, fromMonth).total;
-      if (children >= minChildren && calculate(candidate).profit >= 0) return { extra, children };
+      if (calculate(candidate).profit >= 0) return { extra, children: childCounts(candidate, fromMonth).total };
     }
     return null;
   }
@@ -181,12 +170,11 @@
       if (monthResult.counts.infant1 > won(plan.rates.infant1Capacity)) issues.push({ level: "warning", message: `${MONTH_LABELS[month]} 영아 만1세 ${monthResult.counts.infant1}명이 정원 ${won(plan.rates.infant1Capacity)}명을 넘습니다.` });
     });
     const minimumWage = won(plan.minimumWage);
-    const hiring = plan.hiring && plan.hiring.enabled && plan.hiring.staff ? [plan.hiring.staff] : [];
-    plan.staff.concat(hiring).forEach((staff) => {
+    plan.staff.forEach((staff) => {
       const hours = Number(staff.monthlyHours) || 0;
       const label = staff.role || "직원";
       if (hours <= 0) { issues.push({ level: "error", message: `${label}: 월 기준시간이 0 이하입니다.` }); return; }
-      const fixedHourly = (won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + won(staff.extraPay)) / hours;
+      const fixedHourly = (won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay)) / hours;
       if (minimumWage && fixedHourly < minimumWage) issues.push({ level: "error", message: `${label}: 고정급 시급 ${Math.floor(fixedHourly).toLocaleString("ko-KR")}원이 최저시급 ${minimumWage.toLocaleString("ko-KR")}원보다 낮습니다.` });
     });
     if (result.firstNegativeMonth) issues.push({ level: "error", message: `${result.firstNegativeMonth}월 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
