@@ -6,11 +6,12 @@
   "use strict";
 
   // 2027년 예산 v5(`작업자료/2027 사업계획/(하늘땅어린이집) 2027년 사업계획(예산)_v5.xlsx`)의 기본 가정.
-  // 3월부터 유아 5명·영아 5명(영아는 2024년생 만2세 2명, 2025년생 만1세 3명, 2026-12-15 확인).
-  // 3월 신입 2025년생 중 2명이 2월에 한 달 먼저 등원한다(2026-12-16 확인). 2월은 2026학년도라 이 2명은 만0세반이다.
+  // 원아는 실제 반 인원(2026-12-16 확인): 2020년생 6, 2021년생 3, 2023년생 3, 2024년생 3.
+  // 2024년생 신입 2명이 2월에 한 달 먼저 등원해 2월 17명. 2020년생은 2월 졸업, 2021년생 1가구는 탈퇴 예정으로 3월 10명.
+  // 3월부터 유아 5명(2021년생 2·2023년생 3), 영아 5명(2024년생 5, 모두 만2세). 반 연령은 출생연도·학년도(3월~2월) 기준이다.
   // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
   // 직원은 실명 대신 역할로만 적는다. 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-16(3차)";
+  const UPDATED = "2026-12-16(4차)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -24,14 +25,13 @@
       year: 2027,
       minimumWage: 10700,
       enrollment: {
-        nuri5: fill(6, 3),
+        nuri5: fill(6, 2),
         nuri4: fill(3, 0),
-        nuri3: fill(0, 2),
-        // 1~2월은 2026학년도 반(2023년생 만2세 4명, 2024년생 만1세 2명). 3월부터 2024년생은 만2세, 2025년생 신입 3명은 만1세.
-        infant2: fill(4, 2),
-        infant1: fill(2, 3),
-        // 2월에 먼저 오는 2025년생 2명(2026학년도 만0세반).
-        infant0: only(2, 2)
+        nuri3: fill(0, 3),
+        // 1~2월은 2026학년도 반: 만2세 = 2023년생, 만1세 = 2024년생(2월에 신입 2명). 3월부터 2024년생 5명이 만2세.
+        infant2: fill(3, 5),
+        infant1: [3, 5, ...Array(10).fill(0)],
+        infant0: Array(12).fill(0)
       },
       rates: {
         iSarangNuri: [411000, 411000],
@@ -110,8 +110,8 @@
         startingCash: 32996064,
         loanPrincipal: 420000,
         capitalRefunds: only(6, 21000000),
-        // 3월 신입 3가구 출자금 1,800만원 중 2월에 먼저 오는 2가구분은 2월에 들어온다고 본다.
-        newCapital: months({ 2: 12000000, 3: 6000000 })
+        // 신입은 2월에 먼저 오는 2024년생 2가구(1가구 600만원)뿐이다.
+        newCapital: only(2, 12000000)
       }
     };
   }
@@ -151,29 +151,32 @@
   // 6월부터 유아 4명을 더 모집해 14명이 되는 경우. 신입 4가구 출자금은 6월에 들어온다고 가정한다.
   function recruitmentPlan() {
     const plan = basePlan();
-    plan.enrollment.nuri3 = [0, 0, 2, 2, 2, 6, 6, 6, 6, 6, 6, 6];
-    plan.cash.newCapital = months({ 2: 12000000, 3: 6000000, 6: 24000000 });
+    plan.enrollment.nuri3 = [0, 0, 3, 3, 3, 7, 7, 7, 7, 7, 7, 7];
+    plan.cash.newCapital = months({ 2: 12000000, 6: 24000000 });
     return plan;
   }
 
   // 3월부터 유아 5명을 더 받아 15명이 되면 충원 규칙에 따라 정교사 1명을 더 둔다.
   function recruitWithHirePlan() {
     const plan = basePlan();
-    plan.enrollment.nuri3 = fill(0, 7);
-    plan.cash.newCapital = months({ 2: 12000000, 3: 36000000 });
+    plan.enrollment.nuri3 = fill(0, 8);
+    plan.cash.newCapital = months({ 2: 12000000, 3: 30000000 });
     return plan;
   }
 
-  // 영아 5명이 만2 3명·만1 2명이면 두 반 모두 영아반 인센티브 기준에 못 미친다(비교용).
-  function infantMixPlan() {
+  // 탈퇴 의사를 밝힌 2021년생 1가구가 남으면 3월 11명(유아 6·영아 5).
+  function stayPlan() {
     const plan = basePlan();
-    plan.enrollment.infant2 = fill(4, 3);
-    plan.enrollment.infant1 = fill(2, 2);
+    plan.enrollment.nuri5 = fill(6, 3);
     return plan;
   }
+
+  // 기본 시나리오에서 빠진 id. '기본안 다시 불러오기'를 누르면 브라우저에 남은 같은 id 시나리오도 지운다.
+  const RETIRED_IDS = ["infant-mix-2027"];
 
   return {
     updated: UPDATED,
+    retiredIds: RETIRED_IDS,
     basePlan,
     scenarios: () => [
       { id: "base-2027", name: "2027 기본(현행 처우 유지, 3월 10명)", plan: basePlan() },
@@ -182,7 +185,7 @@
       { id: "teacher-2027", name: "교사회 요구: 2월부터 +2만 + 영아반 차액 + 충원 시 업무추진비", plan: teacherRequestPlan() },
       { id: "recruit-2027", name: "모집(6월부터 유아 +4, 14명)", plan: recruitmentPlan() },
       { id: "recruit-hire-2027", name: "모집(3월부터 유아 +5, 15명) + 정교사 충원", plan: recruitWithHirePlan() },
-      { id: "infant-mix-2027", name: "비교: 영아 만2 3·만1 2", plan: infantMixPlan() }
+      { id: "stay-2027", name: "비교: 탈퇴 예정 1가구가 남으면(3월 11명)", plan: stayPlan() }
     ]
   };
 });
