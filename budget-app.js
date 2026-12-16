@@ -165,8 +165,6 @@
       <label>충원 교사 명절(연)${numberInput("hiring.staff.holidayAllowance", { label: "충원 교사 명절수당" })}</label>
       <label>충원 교사 들살이(연)${numberInput("hiring.staff.outingAllowance", { label: "충원 교사 들살이수당" })}</label>
       <label>충원 교사 생일(연)${numberInput("hiring.staff.birthdayAllowance", { label: "충원 교사 생일수당" })}</label>
-      <label>충원한 달 추가비용(월)${numberInput("hiring.extraCost", { label: "충원한 달 추가비용" })}</label>
-      <label>추가비용 이름${textInput("hiring.extraCostLabel", "추가비용 이름")}</label>
       <p class="muted">충원 교사도 4대보험 회사부담·퇴직적립·급간식이 함께 늘어납니다. 요약의 손익분기는 충원 없이 맞추는 인원과, 충원 기준 이상에서 맞추는 인원을 함께 보여 줍니다. 1~2월은 지난 학년도 반 구성이라 기본값은 3월부터 적용합니다.</p></div>`;
   }
 
