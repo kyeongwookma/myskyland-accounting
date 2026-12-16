@@ -9,12 +9,11 @@
   // 3월부터 유아 5명·영아 5명(2026-12-15 확인). 3월 신입 중 2명은 2월에 한 달 먼저 등원한다(2026-12-16 확인).
   // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
   // 직원은 실명 대신 역할로만 적는다. 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-16";
+  const UPDATED = "2026-12-16(2차)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
   const months = (amounts) => Array.from({ length: 12 }, (_, index) => amounts[index + 1] || 0);
-  const fromMonth = (month, amount) => Array.from({ length: 12 }, (_, index) => (index >= month - 1 ? amount : 0));
 
   const teacher = (fields) => ({ kind: "teacher", monthlyHours: 209, baseSalary: 2240000, seniorityPay: 20000, positionPay: 0, workSupportPay: 0, extraPay: 0, overtimeHours: 5, holidayAllowance: 300000, outingAllowance: 200000, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12, ...fields });
   const partTime = (fields) => ({ seniorityPay: 0, positionPay: 0, workSupportPay: 0, extraPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12, ...fields });
@@ -72,7 +71,7 @@
       ],
       staffCost: { employerInsurancePerHead: 160000, directorTreatment: 620000, sabbaticalMonths: [6, 12] },
       // 3월부터 원아가 15명 이상인 달에는 정교사 1명을 더 둔다고 본다(신규 입사 근속 0년 기준).
-      hiring: { enabled: true, minChildren: 15, fromMonth: 3, staff: teacher({ role: "충원 정교사" }) },
+      hiring: { enabled: true, minChildren: 15, fromMonth: 3, staff: teacher({ role: "충원 정교사" }), extraCost: 0, extraCostLabel: "업무추진비 증액(충원 시)" },
       meal: { costPerMeal: 3200, days: 20 },
       specialActivityFollowsSubsidy: true,
       expenses: [
@@ -132,11 +131,13 @@
     return plan;
   }
 
-  // 교사회 요구(대화에서 파악한 내용, 합의서 원문 확인 필요): 2월부터 근로지원금 +2만원, 영아반 차액 월 10만원, 교사 충원에 따른 업무추진비 +20만원.
+  // 교사회 요구(`2026년 … 연석회의 합의서를 바탕으로 내용을 정리하였다.hwpx`, 2026-12-16):
+  // 2월부터(17명) 근로지원금 +2만원, 영아방 교사 처우를 유아방에 맞춤(차액 월 10만원 가정, 문서에는 "1~2만원 차이"),
+  // 아이들이 충원되어 교사 1인이 더 근무하면 업무추진비 180만원 → 200만원.
   function teacherRequestPlan() {
     const plan = basePlan();
     plan.staff.find((staff) => staff.id === "teacher-b").extraPay = 100000;
-    addExpense(plan, "업무추진비 증액(교사 충원, 연 20만원)", fromMonth(3, 20000));
+    plan.hiring.extraCost = 20000;
     Object.assign(plan.bonus, { enabled: true, label: "근로지원금 +2만원(2월부터, 정교사 3명)", fromMonth: 2, baseChildren: 0, perChild: 20000, maxSteps: 1, recipients: 3 });
     return plan;
   }
@@ -172,7 +173,7 @@
       { id: "base-2027", name: "2027 기본(현행 처우 유지, 3월 10명)", plan: basePlan() },
       { id: "freeze-2027", name: "협상안: 총액 동결 + 14명 초과 성과금", plan: freezePlan() },
       { id: "board-2027", name: "이사회 검토안: 2월 위로금 + 15명부터 +2만 + 영아반 차액", plan: boardPlan() },
-      { id: "teacher-2027", name: "교사회 요구: 2월부터 +2만 + 영아반 차액 + 업무추진비", plan: teacherRequestPlan() },
+      { id: "teacher-2027", name: "교사회 요구: 2월부터 +2만 + 영아반 차액 + 충원 시 업무추진비", plan: teacherRequestPlan() },
       { id: "recruit-2027", name: "모집(6월부터 유아 +4, 14명)", plan: recruitmentPlan() },
       { id: "recruit-hire-2027", name: "모집(3월부터 유아 +5, 15명) + 정교사 충원", plan: recruitWithHirePlan() },
       { id: "infant-mix-2027", name: "비교: 영아 만2 3·만1 2", plan: infantMixPlan() }

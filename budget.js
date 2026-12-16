@@ -70,7 +70,8 @@
   function calculateMonth(plan, month) {
     const rates = plan.rates;
     const counts = childCounts(plan, month);
-    const activeStaff = plan.staff.filter((staff) => isActive(staff, month)).concat(hiredStaff(plan, month, counts));
+    const hired = hiredStaff(plan, month, counts);
+    const activeStaff = plan.staff.filter((staff) => isActive(staff, month)).concat(hired);
     const requiredCostSubsidy = counts.age45 * won(rates.requiredCostPerAge45);
     const revenue = [];
     const addRevenue = (key, label, group, amount) => revenue.push({ key, label, group, amount: won(amount) });
@@ -104,6 +105,8 @@
     addCost("allowance", "명절·들살이·생일수당", "personnel", sum(activeStaff.map(annualAllowance)) / 12);
     addCost("retirement", "퇴직급여 적립", "personnel", sum(pays.filter(({ staff }) => staff.retirement !== false).map(({ pay }) => pay)) / 12);
     addCost("directorTreatment", "원장 처우개선비(사협)", "personnel", won(plan.staffCost.directorTreatment));
+    // 충원한 달에만 붙는 비용(예: 교사 1인 증원 시 업무추진비 증액).
+    addCost("hiringExtra", (plan.hiring && plan.hiring.extraCostLabel) || "충원 시 추가비용", "personnel", hired.length ? won(plan.hiring.extraCost) : 0);
     const teacherPays = pays.filter(({ staff }) => staff.kind === "teacher").map(({ pay }) => pay);
     const sabbatical = (plan.staffCost.sabbaticalMonths || []).includes(month + 1) && teacherPays.length ? sum(teacherPays) / teacherPays.length : 0;
     addCost("sabbatical", "안식월 대체", "personnel", sabbatical);
