@@ -357,7 +357,7 @@ ERP는 다음 순서로 이월한다.
 
 - `node tests/budget.test.js`가 통과해야 한다. 기본안의 연 수입·지출·손익과 월별 손익이 기준 예산 엑셀과 원 단위까지 같아야 한다.
 - 원아 수·단가·급여를 바꾸면 요약(연 손익, 손익분기, 12월 말 현금)과 월별 결과가 즉시 다시 계산되는지, 시나리오 복제·비교·JSON 백업/복원·CSV 다운로드가 되는지 수동으로 확인한다.
-- 예산 화면 공개 배포는 `scripts/deploy-budget.sh`(예산 파일만, `deploy/budget/functions/_middleware.js` 비밀번호 잠금)로만 한다. 급여 화면·원본·작업자료는 이 사이트에 넣지 않는다. 잠금을 바꾸면 `node tests/budget-auth.test.mjs`가 통과해야 한다.
+- 예산 화면 공개 배포는 `scripts/deploy-budget.sh`(예산 파일만, `deploy/budget/functions/_middleware.js` 비밀번호 잠금)로만 한다. 급여 화면·원본·작업자료는 이 사이트에 넣지 않는다. 예외는 이사회용 `작업자료/2027 연봉협상/2027 연석회의 협상안 비교.html`·`.pdf` 두 파일이다. 파일이 있으면 같은 잠금 아래 `/negotiation`·`/negotiation.pdf`로 올라간다. 잠금을 바꾸면 `node tests/budget-auth.test.mjs`가 통과해야 한다.
 
 결산(자동화 기능을 추가할 때):
 
