@@ -5,13 +5,19 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  // 2027년 예산 v3(`작업자료/2027 사업계획/(하늘땅어린이집) 2027년 사업계획(예산)_v3.xlsx`)의 기본 가정.
-  // 3월부터 유아 5명·영아 5명(2026-12-15 확인). 영아는 2024년생 2명(만2)과 신입 2025년생 3명(만1)으로 가정한다.
+  // 2027년 예산 v4(`작업자료/2027 사업계획/(하늘땅어린이집) 2027년 사업계획(예산)_v4.xlsx`)의 기본 가정.
+  // 3월부터 유아 5명·영아 5명(2026-12-15 확인). 3월 신입 중 2명은 2월에 한 달 먼저 등원한다(2026-12-16 확인).
+  // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
   // 직원은 실명 대신 역할로만 적는다. 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
+  const UPDATED = "2026-12-16";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
   const months = (amounts) => Array.from({ length: 12 }, (_, index) => amounts[index + 1] || 0);
+  const fromMonth = (month, amount) => Array.from({ length: 12 }, (_, index) => (index >= month - 1 ? amount : 0));
+
+  const teacher = (fields) => ({ kind: "teacher", monthlyHours: 209, baseSalary: 2240000, seniorityPay: 20000, positionPay: 0, workSupportPay: 0, extraPay: 0, overtimeHours: 5, holidayAllowance: 300000, outingAllowance: 200000, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12, ...fields });
+  const partTime = (fields) => ({ seniorityPay: 0, positionPay: 0, workSupportPay: 0, extraPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12, ...fields });
 
   function basePlan() {
     return {
@@ -22,7 +28,8 @@
         nuri4: fill(3, 0),
         nuri3: fill(0, 2),
         infant2: fill(4, 2),
-        infant1: fill(2, 3)
+        // 2월: 3월 신입 2명이 영아 작은반에 먼저 들어와 전체 17명이 된다.
+        infant1: [2, 4, ...Array(10).fill(3)]
       },
       rates: {
         iSarangNuri: [411000, 411000],
@@ -52,22 +59,26 @@
         { name: "조리원 인건비", months: every(700000) },
         { name: "아침돌봄·연장보육료", months: every(450000) },
         { name: "냉난방비", months: only(6, 550000) },
-        { name: "보조교사 인건비 지원(확인 필요)", months: every(1202830) }
+        { name: "영아반 보조교사 인건비 지원(2026 단가)", months: every(1202830) }
       ],
       staff: [
-        { id: "director", role: "대표교사(원장 겸임)", kind: "director", monthlyHours: 209, baseSalary: 2240000, seniorityPay: 75000, positionPay: 200000, workSupportPay: 0, overtimeHours: 5, holidayAllowance: 0, outingAllowance: 300000, birthdayAllowance: 0, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "teacher-a", role: "정교사A", kind: "teacher", monthlyHours: 209, baseSalary: 2240000, seniorityPay: 75000, positionPay: 0, workSupportPay: 0, overtimeHours: 5, holidayAllowance: 0, outingAllowance: 200000, birthdayAllowance: 0, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "teacher-b", role: "정교사B", kind: "teacher", monthlyHours: 209, baseSalary: 2240000, seniorityPay: 20000, positionPay: 0, workSupportPay: 0, overtimeHours: 5, holidayAllowance: 0, outingAllowance: 200000, birthdayAllowance: 0, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "assistant", role: "누리보조(5시간)", kind: "assistant", monthlyHours: 131, baseSalary: 1421350, seniorityPay: 0, positionPay: 0, workSupportPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "assistant-2", role: "보조교사(4시간)", kind: "assistant", monthlyHours: 105, baseSalary: 1139000, seniorityPay: 0, positionPay: 0, workSupportPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "extended", role: "연장교사(4시간)", kind: "extended", monthlyHours: 105, baseSalary: 1139000, seniorityPay: 0, positionPay: 0, workSupportPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12 },
-        { id: "cook", role: "조리사(6.5시간)", kind: "cook", monthlyHours: 170, baseSalary: 1849300, seniorityPay: 0, positionPay: 0, workSupportPay: 0, overtimeHours: 0, holidayAllowance: 200000, outingAllowance: 0, birthdayAllowance: 50000, retirement: true, startMonth: 1, endMonth: 12 }
+        teacher({ id: "director", role: "대표교사(원장 겸임)", kind: "director", seniorityPay: 75000, positionPay: 200000, workSupportPay: 40000, outingAllowance: 300000 }),
+        teacher({ id: "teacher-a", role: "정교사A", seniorityPay: 75000, workSupportPay: 40000 }),
+        teacher({ id: "teacher-b", role: "정교사B(2026년 입사)" }),
+        partTime({ id: "assistant", role: "누리보조(5시간, 육아휴직 대체)", kind: "assistant", monthlyHours: 131, baseSalary: 1421350 }),
+        partTime({ id: "assistant-2", role: "영아반 보조교사(4시간, 인건비 지원 대상)", kind: "assistant", monthlyHours: 105, baseSalary: 1139000 }),
+        partTime({ id: "extended", role: "연장교사(4시간)", kind: "extended", monthlyHours: 105, baseSalary: 1139000 }),
+        partTime({ id: "cook", role: "조리사(6.5시간)", kind: "cook", monthlyHours: 170, baseSalary: 1849300 })
       ],
       staffCost: { employerInsurancePerHead: 160000, directorTreatment: 620000, sabbaticalMonths: [6, 12] },
+      // 3월부터 원아가 15명 이상인 달에는 정교사 1명을 더 둔다고 본다(신규 입사 근속 0년 기준).
+      hiring: { enabled: true, minChildren: 15, fromMonth: 3, staff: teacher({ role: "충원 정교사" }) },
       meal: { costPerMeal: 3200, days: 20 },
       specialActivityFollowsSubsidy: true,
       expenses: [
-        { name: "업무추진비", group: "personnel", months: every(250000) },
+        // 2025년 실적: 업무추진비 2,895,050원 중 교사 모꼬지 1,051,450원(5월)을 빼면 약 184만원. 2026년 1~10월 어린이집 1,441,050원.
+        { name: "업무추진비(교사 식대·회식)", group: "personnel", months: every(150000) },
+        { name: "교사 모꼬지 지원", group: "personnel", months: only(5, 1000000) },
         { name: "복리후생비", group: "personnel", months: every(50000) },
         { name: "교육훈련비", group: "personnel", months: every(100000) },
         { name: "졸업잔치", group: "event", months: only(2, 800000) },
@@ -89,21 +100,60 @@
         { name: "모락산아이들 기부금", group: "operation", months: every(30000) },
         { name: "예비비", group: "operation", months: every(0) }
       ],
-      bonus: { enabled: true, fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
+      bonus: { enabled: false, label: "원아 연동 성과금", fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
       cash: {
         startingCash: 32996064,
         loanPrincipal: 420000,
         capitalRefunds: only(6, 21000000),
-        newCapital: only(3, 18000000)
+        // 3월 신입 3가구 출자금 1,800만원 중 2월에 먼저 오는 2가구분은 2월에 들어온다고 본다.
+        newCapital: months({ 2: 12000000, 3: 6000000 })
       }
     };
   }
 
-  // 6월부터 유아 4명을 더 모집해 14명(손익분기)이 되는 경우. 신입 4가구 출자금은 6월에 들어온다고 가정한다.
+  const regularTeachers = (plan) => plan.staff.filter((staff) => staff.kind === "director" || staff.kind === "teacher");
+  const addExpense = (plan, name, values) => plan.expenses.splice(2, 0, { name, group: "personnel", months: values });
+
+  // 2026-12 협상안 v4: 근로지원금을 기본급에 흡수하고 명절·생일수당을 없애는 대신 14명 초과분을 성과금으로 적립한다.
+  function freezePlan() {
+    const plan = basePlan();
+    for (const staff of regularTeachers(plan)) Object.assign(staff, { workSupportPay: 0, holidayAllowance: 0, birthdayAllowance: 0 });
+    plan.bonus.enabled = true;
+    return plan;
+  }
+
+  // 이사회 검토안(2026-12-16 대화): 2월 위로금 10만원, 원아 15명 이상인 달부터 근로지원금 +2만원, 영아반 담임 처우 차액 월 10만원.
+  // 영아반 차액은 정교사B 칸에 넣었다. 실제 영아반 담임 칸으로 옮겨도 합계는 같다.
+  function boardPlan() {
+    const plan = basePlan();
+    plan.staff.find((staff) => staff.id === "teacher-b").extraPay = 100000;
+    addExpense(plan, "2월 위로금(정교사 3명 × 10만원)", only(2, 300000));
+    Object.assign(plan.bonus, { enabled: true, label: "근로지원금 +2만원(15명 이상인 달, 정교사 3명)", fromMonth: 3, baseChildren: 14, perChild: 20000, maxSteps: 1, recipients: 3 });
+    return plan;
+  }
+
+  // 교사회 요구(대화에서 파악한 내용, 합의서 원문 확인 필요): 2월부터 근로지원금 +2만원, 영아반 차액 월 10만원, 교사 충원에 따른 업무추진비 +20만원.
+  function teacherRequestPlan() {
+    const plan = basePlan();
+    plan.staff.find((staff) => staff.id === "teacher-b").extraPay = 100000;
+    addExpense(plan, "업무추진비 증액(교사 충원, 연 20만원)", fromMonth(3, 20000));
+    Object.assign(plan.bonus, { enabled: true, label: "근로지원금 +2만원(2월부터, 정교사 3명)", fromMonth: 2, baseChildren: 0, perChild: 20000, maxSteps: 1, recipients: 3 });
+    return plan;
+  }
+
+  // 6월부터 유아 4명을 더 모집해 14명이 되는 경우. 신입 4가구 출자금은 6월에 들어온다고 가정한다.
   function recruitmentPlan() {
     const plan = basePlan();
     plan.enrollment.nuri3 = [0, 0, 2, 2, 2, 6, 6, 6, 6, 6, 6, 6];
-    plan.cash.newCapital = months({ 3: 18000000, 6: 24000000 });
+    plan.cash.newCapital = months({ 2: 12000000, 3: 6000000, 6: 24000000 });
+    return plan;
+  }
+
+  // 3월부터 유아 5명을 더 받아 15명이 되면 충원 규칙에 따라 정교사 1명을 더 둔다.
+  function recruitWithHirePlan() {
+    const plan = basePlan();
+    plan.enrollment.nuri3 = fill(0, 7);
+    plan.cash.newCapital = months({ 2: 12000000, 3: 36000000 });
     return plan;
   }
 
@@ -111,15 +161,20 @@
   function infantMixPlan() {
     const plan = basePlan();
     plan.enrollment.infant2 = fill(4, 3);
-    plan.enrollment.infant1 = fill(2, 2);
+    plan.enrollment.infant1 = [2, 4, ...Array(10).fill(2)];
     return plan;
   }
 
   return {
+    updated: UPDATED,
     basePlan,
     scenarios: () => [
-      { id: "base-2027", name: "2027 기본(유아 5·영아 5)", plan: basePlan() },
+      { id: "base-2027", name: "2027 기본(현행 처우 유지, 3월 10명)", plan: basePlan() },
+      { id: "freeze-2027", name: "협상안: 총액 동결 + 14명 초과 성과금", plan: freezePlan() },
+      { id: "board-2027", name: "이사회 검토안: 2월 위로금 + 15명부터 +2만 + 영아반 차액", plan: boardPlan() },
+      { id: "teacher-2027", name: "교사회 요구: 2월부터 +2만 + 영아반 차액 + 업무추진비", plan: teacherRequestPlan() },
       { id: "recruit-2027", name: "모집(6월부터 유아 +4, 14명)", plan: recruitmentPlan() },
+      { id: "recruit-hire-2027", name: "모집(3월부터 유아 +5, 15명) + 정교사 충원", plan: recruitWithHirePlan() },
       { id: "infant-mix-2027", name: "비교: 영아 만2 3·만1 2", plan: infantMixPlan() }
     ]
   };

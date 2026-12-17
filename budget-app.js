@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "skyland-budget";
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
   const { MONTHS, MONTH_LABELS, CLASSES } = Budget;
   const $ = (selector) => document.querySelector(selector);
   const fmt = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
@@ -16,16 +16,29 @@
 
   function freshState() {
     const scenarios = BUDGET_2027.scenarios();
-    return { schemaVersion: SCHEMA_VERSION, activeId: scenarios[0].id, scenarios };
+    return { schemaVersion: SCHEMA_VERSION, defaultsUpdated: BUDGET_2027.updated, activeId: scenarios[0].id, scenarios };
+  }
+
+  // v1 → v2: 교사 충원 규칙(hiring)과 성과금 이름(bonus.label)이 생겼다. 예전 시나리오는 결과가 바뀌지 않도록 충원 규칙을 꺼 둔다.
+  function migrate(parsed) {
+    if (parsed.schemaVersion === 1) {
+      for (const item of parsed.scenarios) {
+        const defaults = BUDGET_2027.basePlan();
+        item.plan.hiring = item.plan.hiring || { ...defaults.hiring, enabled: false };
+        item.plan.bonus = { label: defaults.bonus.label, ...item.plan.bonus };
+        for (const staff of item.plan.staff) staff.extraPay = staff.extraPay || 0;
+      }
+      parsed.schemaVersion = 2;
+    }
+    if (parsed.schemaVersion !== SCHEMA_VERSION || !Array.isArray(parsed.scenarios) || !parsed.scenarios.length) throw new Error(`지원하지 않는 저장 형식(schemaVersion ${parsed.schemaVersion})`);
+    return parsed;
   }
 
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return freshState();
     try {
-      const parsed = JSON.parse(raw);
-      if (parsed.schemaVersion === SCHEMA_VERSION && Array.isArray(parsed.scenarios) && parsed.scenarios.length) return parsed;
-      throw new Error(`지원하지 않는 저장 형식(schemaVersion ${parsed.schemaVersion})`);
+      return migrate(JSON.parse(raw));
     } catch (error) {
       const backupKey = `${STORAGE_KEY}-unreadable-${Date.now()}`;
       localStorage.setItem(backupKey, raw);
@@ -73,7 +86,7 @@
     const rows = CLASSES.map((item) => `<tr><th scope="row">${item.label}</th>${MONTH_LABELS.map((label, month) => `<td>${numberInput(`enrollment.${item.key}.${month}`, { label: `${label} ${item.label}` })}</td>`).join("")}<td><button class="button ghost small" type="button" data-copy-march="${item.key}">3월 값 → 12월까지</button></td></tr>`).join("");
     const totals = `<tr class="calculated-cell"><th scope="row">원아 합계</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="children-${month}"></td>`).join("")}<td></td></tr>`
       + `<tr class="calculated-cell"><th scope="row">직원 수</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="staff-count-${month}"></td>`).join("")}<td></td></tr>`;
-    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
+    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><p class="muted">2027 기본안은 3월 신입 2명이 2월에 먼저 등원해 2월이 17명입니다(1~2월 단가로 근사). 3월부터 원아가 충원 기준(3번 탭) 이상이면 정교사 1명이 늘어 직원 수에 나타납니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
   }
 
   function rateRow(label, key, note = "") {
@@ -98,7 +111,7 @@
       ${rateRow("누리추가지원금", "nuriExtraPerNuri", "누리 1명당")}
       ${rateRow("필요경비 보조금", "requiredCostPerAge45", "만4·5세 1명당")}
       ${rateRow("운영비지원금", "operationPerChild", "전체 원아 1명당")}
-      ${rateRow("급식비지원금", "mealSubsidyPerChild", "전체 원아 1명당")}
+      ${rateRow("급식비지원금", "mealSubsidyPerChild", "전체 원아 1명당. 2027년 인상분은 아직 반영하지 않음")}
       ${rateRow("영아 운영비", "infantOperationPerInfant", "영아 1명당")}
       ${rateRow("영아 표준보육(정액)", "infantClassFixed", "영아가 1명 이상이면 월 정액")}
       ${rateRow("조합비", "memberFee", "전체 원아 1명당")}
@@ -119,7 +132,7 @@
       <td>${textInput(`staff.${index}.role`, "역할")}</td><td>${selectInput(`staff.${index}.kind`, STAFF_KINDS, "구분")}</td>
       <td>${numberInput(`staff.${index}.monthlyHours`, { step: 0.5, label: "월 기준시간" })}</td>
       <td>${numberInput(`staff.${index}.baseSalary`, { label: "기본급" })}</td><td>${numberInput(`staff.${index}.seniorityPay`, { label: "근속수당" })}</td>
-      <td>${numberInput(`staff.${index}.positionPay`, { label: "직책급" })}</td><td>${numberInput(`staff.${index}.workSupportPay`, { label: "근로지원금" })}</td>
+      <td>${numberInput(`staff.${index}.positionPay`, { label: "직책급" })}</td><td>${numberInput(`staff.${index}.workSupportPay`, { label: "근로지원금" })}</td><td>${numberInput(`staff.${index}.extraPay`, { label: "기타수당(월)" })}</td>
       <td>${numberInput(`staff.${index}.overtimeHours`, { step: 0.5, label: "시간외 시간" })}</td>
       <td class="money calculated-cell" data-calc="staff-overtime-${index}"></td><td class="money calculated-cell" data-calc="staff-pay-${index}"></td>
       <td>${numberInput(`staff.${index}.holidayAllowance`, { label: "명절수당(연)" })}</td><td>${numberInput(`staff.${index}.outingAllowance`, { label: "들살이수당(연)" })}</td><td>${numberInput(`staff.${index}.birthdayAllowance`, { label: "생일수당(연)" })}</td>
@@ -128,7 +141,12 @@
       <td><button class="button ghost small" type="button" data-remove="staff" data-index="${index}">삭제</button></td></tr>`).join("");
     $("#tab-staff").innerHTML = `<div class="card"><div class="card-title-row"><h2>직원별 월 급여</h2><button class="button secondary" type="button" data-add="staff">직원 추가</button></div>
       <p class="muted">시간외수당은 급여 계산과 같은 규칙(<code>(기본급+근속) ÷ 기준시간 × 1.5 × 시간</code>, 10원 단위 올림)입니다. 명절·들살이·생일수당은 연 금액을 적으면 12로 나눠 매달 반영합니다. 시작·종료월로 중간 입사·퇴사를 표시합니다.</p>
-      <div class="table-wrap"><table class="budget-table"><tr><th>역할</th><th>구분</th><th>월 기준시간</th><th>기본급</th><th>근속</th><th>직책급</th><th>근로지원금</th><th>시간외(시간)</th><th>시간외수당</th><th>월 급여</th><th>명절(연)</th><th>들살이(연)</th><th>생일(연)</th><th>퇴직적립</th><th>시작월</th><th>종료월</th><th></th></tr>${rows}</table></div></div>
+      <ul class="muted budget-notes">
+        <li><strong>근속수당 표</strong>: 0년 2만원, 4년 5만원, 9년 7.5만원, 14년 이상 10만원. 경력은 일반 어린이집 50%, 공동육아 100%를 인정해 다른 곳 경력도 합칩니다.</li>
+        <li><strong>근로지원금</strong>은 해마다 연석회의에서 정하는 하늘땅 추가수당입니다. 2026년 현재 대표교사·정교사A 각 4만원, 정교사B 0원이고 기본안은 그대로 둡니다. 인상안은 5번 탭에서 원아 수 조건과 함께 넣습니다.</li>
+        <li><strong>국가 처우개선비</strong>(유아반 담임 월 40만원, 영아반 30만원)는 교사에게 직접 입금되어 이 예산에 없습니다. 영아반 담임에게 차액(월 10만원)을 보전하기로 하면 그 교사의 <em>기타수당</em> 칸에 적습니다.</li>
+      </ul>
+      <div class="table-wrap"><table class="budget-table"><tr><th>역할</th><th>구분</th><th>월 기준시간</th><th>기본급</th><th>근속</th><th>직책급</th><th>근로지원금</th><th>기타수당</th><th>시간외(시간)</th><th>시간외수당</th><th>월 급여</th><th>명절(연)</th><th>들살이(연)</th><th>생일(연)</th><th>퇴직적립</th><th>시작월</th><th>종료월</th><th></th></tr>${rows}</table></div></div>
       <div class="card settings-card budget-settings"><h2>인건비 공통</h2>
       <label>최저시급(원)${numberInput("minimumWage", { label: "최저시급" })}</label>
       <label>4대보험 회사부담(1인 월)${numberInput("staffCost.employerInsurancePerHead", { label: "4대보험 회사부담" })}</label>
@@ -136,12 +154,23 @@
       <label>안식월 대체 월(쉼표로 구분)<input type="text" id="sabbatical-months" value="${escapeHtml((plan().staffCost.sabbaticalMonths || []).join(","))}"></label>
       <label>급간식 1식 단가${numberInput("meal.costPerMeal", { label: "급간식 1식 단가" })}</label>
       <label>급간식 월 일수${numberInput("meal.days", { step: 0.5, label: "급간식 월 일수" })}</label>
-      <label class="inline-check">${checkbox("specialActivityFollowsSubsidy", "특별활동비 연동")} 특별활동비를 필요경비 보조금만큼 지출</label></div>`;
+      <label class="inline-check">${checkbox("specialActivityFollowsSubsidy", "특별활동비 연동")} 특별활동비를 필요경비 보조금만큼 지출</label></div>
+      <div class="card settings-card budget-settings"><h2>교사 충원 규칙</h2>
+      <label class="inline-check">${checkbox("hiring.enabled", "교사 충원 반영")} 원아가 기준 이상인 달에 정교사 1명을 더 둔다</label>
+      <label>충원 기준 원아 수${numberInput("hiring.minChildren", { label: "충원 기준 원아 수" })}</label>
+      <label>적용 시작월${numberInput("hiring.fromMonth", { min: 1, label: "충원 적용 시작월" })}</label>
+      <label>충원 교사 기본급${numberInput("hiring.staff.baseSalary", { label: "충원 교사 기본급" })}</label>
+      <label>충원 교사 근속수당${numberInput("hiring.staff.seniorityPay", { label: "충원 교사 근속수당" })}</label>
+      <label>충원 교사 시간외(시간)${numberInput("hiring.staff.overtimeHours", { step: 0.5, label: "충원 교사 시간외 시간" })}</label>
+      <label>충원 교사 명절(연)${numberInput("hiring.staff.holidayAllowance", { label: "충원 교사 명절수당" })}</label>
+      <label>충원 교사 들살이(연)${numberInput("hiring.staff.outingAllowance", { label: "충원 교사 들살이수당" })}</label>
+      <label>충원 교사 생일(연)${numberInput("hiring.staff.birthdayAllowance", { label: "충원 교사 생일수당" })}</label>
+      <p class="muted">충원 교사도 4대보험 회사부담·퇴직적립·급간식이 함께 늘어납니다. 요약의 손익분기는 충원 없이 맞추는 인원과, 충원 기준 이상에서 맞추는 인원을 함께 보여 줍니다. 1~2월은 지난 학년도 반 구성이라 기본값은 3월부터 적용합니다.</p></div>`;
   }
 
   function renderExpenses() {
     const rows = plan().expenses.map((item, index) => `<tr><th scope="row">${textInput(`expenses.${index}.name`, "비용 이름")}</th><td>${selectInput(`expenses.${index}.group`, EXPENSE_GROUPS, "분류")}</td>${MONTH_LABELS.map((label, month) => `<td>${numberInput(`expenses.${index}.months.${month}`, { label: `${item.name} ${label}` })}</td>`).join("")}<td class="money calculated-cell" data-calc="expense-total-${index}"></td><td><button class="button ghost small" type="button" data-remove="expenses" data-index="${index}">삭제</button></td></tr>`).join("");
-    $("#tab-expenses").innerHTML = `<div class="card"><div class="card-title-row"><h2>기타 비용</h2><button class="button secondary" type="button" data-add="expenses">행 추가</button></div><p class="muted">급간식비, 특별활동비, 공공교회비 납부는 원아 수로 자동 계산되므로 여기에 넣지 않습니다. 이자비용만 적고 대출원금은 5번 탭에 적습니다.</p>
+    $("#tab-expenses").innerHTML = `<div class="card"><div class="card-title-row"><h2>기타 비용</h2><button class="button secondary" type="button" data-add="expenses">행 추가</button></div><p class="muted">급간식비, 특별활동비, 공공교회비 납부는 원아 수로 자동 계산되므로 여기에 넣지 않습니다. 이자비용만 적고 대출원금은 5번 탭에 적습니다.</p><p class="muted">업무추진비는 교사 식대·회식(연 180만원)과 교사 모꼬지 지원(연 100만원)으로 나눴습니다. 2026년 예산 300만원은 둘을 합친 금액이고, 2025년 실적도 모꼬지 약 105만원과 그 외 약 184만원이었습니다.</p>
       <div class="table-wrap"><table class="budget-table"><tr><th>항목</th><th>분류</th>${MONTH_LABELS.map((label) => `<th>${label}</th>`).join("")}<th>합계</th><th></th></tr>${rows}</table></div></div>`;
   }
 
@@ -153,15 +182,16 @@
       <p class="muted">시작 현금 기본값은 2026년 10월 말 사협·어린이집 보통예금 합계입니다. 12월 말 잔액이 나오면 바꿉니다.</p></div>
       <div class="card"><h2>출자금 반환·신규 출자금</h2><p class="muted">졸업가구 출자금 반환 기본값(6월 2,100만원)은 확정 전 중간값입니다. 반환 예정액과 분할 일정이 정해지면 바꿉니다.</p>
       <div class="table-wrap"><table class="budget-table">${monthHeader()}${monthRow("출자금 반환", "cash.capitalRefunds")}${monthRow("신규 출자금", "cash.newCapital")}</table></div></div>
-      <div class="card settings-card budget-settings"><h2>원아 연동 성과금(협상안)</h2>
-      <label class="inline-check">${checkbox("bonus.enabled", "성과금 반영")} 성과금을 비용에 반영</label>
-      <label>적용 시작월${numberInput("bonus.fromMonth", { min: 1, label: "성과금 적용 시작월" })}</label>
+      <div class="card settings-card budget-settings"><h2>원아 연동 인상·성과금(협상안)</h2>
+      <label class="inline-check">${checkbox("bonus.enabled", "원아 연동 인상 반영")} 비용에 반영</label>
+      <label>결과표 이름${textInput("bonus.label", "결과표 이름")}</label>
+      <label>적용 시작월${numberInput("bonus.fromMonth", { min: 1, label: "적용 시작월" })}</label>
       <label>기준 원아 수${numberInput("bonus.baseChildren", { label: "기준 원아 수" })}</label>
       <label>초과 1명당 1인 월 금액${numberInput("bonus.perChild", { label: "1명당 금액" })}</label>
       <label>상한(초과 인원)${numberInput("bonus.maxSteps", { label: "상한" })}</label>
       <label>대상 인원${numberInput("bonus.recipients", { label: "대상 인원" })}</label>
       <label>사업주 부담률(소수)${numberInput("bonus.employerRate", { step: 0.01, label: "사업주 부담률" })}</label>
-      <p class="muted">실제 협상안은 반기 평균으로 판정하지만, 예산에서는 매월 원아 수로 적립액을 추정합니다.</p></div>`;
+      <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 사업주 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 근로지원금 +2만원"은 기준 14·금액 20,000·상한 1·대상 3입니다. 성과금 협상안은 반기 평균으로 판정하지만 예산에서는 매월 원아 수로 추정합니다.</p></div>`;
   }
 
   function renderEditors() {
@@ -215,10 +245,17 @@
     $("#stat-average").textContent = signed(result.marchToDecemberAverage);
     const breakEven = Budget.breakEven(current);
     $("#stat-break-even").textContent = breakEven ? (breakEven.extra === 0 ? "이미 흑자" : `원아 ${breakEven.children}명(+${breakEven.extra}명)`) : "40명 추가로도 적자";
+    const hiring = current.hiring || {};
+    const hireFloor = Budget.won(hiring.minChildren);
+    const withHire = hiring.enabled && breakEven && breakEven.children < hireFloor ? Budget.breakEven(current, "nuri3", 2, 40, hireFloor) : null;
+    $("#stat-break-even-note").textContent = "3월부터 누리 만3세를 더한다고 가정"
+      + (hiring.enabled ? ` · ${hireFloor}명부터 정교사 1명 충원 반영` : " · 교사 충원 미반영")
+      + (withHire ? ` · 충원하면 ${withHire.children}명` : "");
     $("#stat-cash").textContent = `${fmt(result.endingCash)}원`;
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${result.firstNegativeMonth}월부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(현행 처우 유지, 2월 17명, 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "주의"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;
@@ -249,7 +286,7 @@
   }
 
   function newRow(kind) {
-    if (kind === "staff") return { id: `staff-${Date.now()}`, role: "새 직원", kind: "other", monthlyHours: 209, baseSalary: 0, seniorityPay: 0, positionPay: 0, workSupportPay: 0, overtimeHours: 0, holidayAllowance: 0, outingAllowance: 0, birthdayAllowance: 0, retirement: true, startMonth: 1, endMonth: 12 };
+    if (kind === "staff") return { id: `staff-${Date.now()}`, role: "새 직원", kind: "other", monthlyHours: 209, baseSalary: 0, seniorityPay: 0, positionPay: 0, workSupportPay: 0, extraPay: 0, overtimeHours: 0, holidayAllowance: 0, outingAllowance: 0, birthdayAllowance: 0, retirement: true, startMonth: 1, endMonth: 12 };
     if (kind === "expenses") return { name: "새 비용", group: "operation", months: Array(MONTHS).fill(0) };
     return { name: "새 보조금", months: Array(MONTHS).fill(0) };
   }
@@ -329,11 +366,11 @@
       state.activeId = state.scenarios[0].id; saveState(); renderAll();
     });
     $("#reset-scenarios").addEventListener("click", () => {
-      if (!confirm("2027 기본 시나리오 3개를 다시 추가합니다. 같은 이름의 기존 시나리오는 기본값으로 바뀝니다. 계속할까요?")) return;
-      for (const fresh of BUDGET_2027.scenarios()) {
-        const index = state.scenarios.findIndex((item) => item.id === fresh.id);
-        if (index >= 0) state.scenarios[index] = fresh; else state.scenarios.push(fresh);
-      }
+      if (!confirm("2027 기본 시나리오를 다시 추가합니다. 같은 이름의 기존 시나리오는 기본값으로 바뀌고, 직접 만든 시나리오는 그대로 남습니다. 계속할까요?")) return;
+      const defaults = BUDGET_2027.scenarios();
+      const defaultIds = new Set(defaults.map((item) => item.id));
+      state.scenarios = defaults.concat(state.scenarios.filter((item) => !defaultIds.has(item.id)));
+      state.defaultsUpdated = BUDGET_2027.updated;
       state.activeId = BUDGET_2027.scenarios()[0].id; saveState(); renderAll(); toast("기본안을 다시 불러왔습니다.");
     });
     $("#export-json").addEventListener("click", () => {
@@ -344,8 +381,8 @@
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const incoming = JSON.parse(await file.text());
-        if (incoming.schemaVersion !== SCHEMA_VERSION || !Array.isArray(incoming.scenarios) || !incoming.scenarios.length) throw new Error("예산 백업 형식이 아닙니다.");
+        let incoming;
+        try { incoming = migrate(JSON.parse(await file.text())); } catch { throw new Error("예산 백업 형식이 아닙니다."); }
         if (confirm("현재 예산 자료를 백업 파일로 바꿀까요?")) { state = incoming; if (!state.scenarios.some((item) => item.id === state.activeId)) state.activeId = state.scenarios[0].id; saveState(); renderAll(); toast("백업을 복원했습니다."); }
       } catch (error) { alert(`복원 실패: ${error.message}`); }
       event.target.value = "";
