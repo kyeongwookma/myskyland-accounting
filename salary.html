@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>하늘땅 정교사 연봉 협상 시뮬레이션</title>
+  <title>하늘땅 2027 협상안 비교</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="app-header">
     <div>
       <p class="eyebrow">하늘땅 어린이집</p>
-      <h1>정교사 연봉 협상 시뮬레이션</h1>
+      <h1>2027 협상안 비교</h1>
     </div>
     <div class="header-actions">
       <a class="button ghost" href="budget.html">예산 화면</a>
@@ -20,50 +20,41 @@
 
   <main>
     <section class="card">
-      <h2>협상안 입력</h2>
-      <p id="salary-source" class="muted"></p>
+      <h2>재정 제안: 흑자 연동 성과금</h2>
+      <p class="muted">고정급은 법정 최저임금 반영 외에 올리지 않는다. 근로지원금·명절·생일수당은 현행대로 둔다. 2026 합의("원아 17명 이상이면 근로지원금 +2만원") 조건을 채우는 2월은 일시금 1인 10만원으로 정리한다. 3~8월, 9~12월 반기마다 손익에서 대출원금 상환액(월 42만원)을 뺀 흑자에 배분율을 곱해 정교사 3명에게 나눈다. 적자 반기는 0원이다.</p>
       <div class="budget-bar" style="padding:0;border:0;background:none">
-        <label>인상 시작월 <select id="raise-start"></select></label>
-        <label>일괄 인상률(%) <input id="raise-rate" type="number" min="0" max="50" step="0.1" value="3"></label>
-        <button id="apply-rate" class="button secondary" type="button">모든 정교사에 적용</button>
-        <button id="reset-salary" class="button ghost" type="button">현재 기본급으로 되돌리기</button>
+        <label>흑자 배분율(%) <input id="incentive-share" type="number" min="0" max="100" step="5" value="30"></label>
+        <label>1인 월 상한(원) <input id="incentive-cap" type="number" min="0" step="10000" value="100000"></label>
       </div>
-      <div class="table-wrap">
-        <table class="budget-table">
-          <thead><tr><th>직원</th><th>현재 월 기본급(원)</th><th>협상안 월 기본급(원)</th><th>인상액(원)</th><th>인상률</th></tr></thead>
-          <tbody id="salary-inputs"></tbody>
-        </table>
-      </div>
-      <p class="muted">근속수당·시간외·연차 등 다른 수당은 그대로 두고 기본급만 바꿉니다. 인상액은 시작월부터 12월까지 적용됩니다. 원장(대표교사)은 포함하지 않습니다.</p>
-    </section>
-
-    <section class="budget-summary" aria-label="요약">
-      <div class="card budget-stat"><span>연 손익</span><strong id="sum-profit"></strong><small id="sum-profit-delta"></small></div>
-      <div class="card budget-stat"><span>연 인건비 증가(회사 부담)</span><strong id="sum-cost"></strong><small>보험·퇴직적립·시간외 포함</small></div>
-      <div class="card budget-stat"><span>현금 마이너스</span><strong id="sum-cash"></strong><small id="sum-cash-note"></small></div>
-      <div class="card budget-stat"><span>손익분기</span><strong id="sum-break-even"></strong><small>3월부터 누리 만3세를 더한다고 가정</small></div>
-    </section>
-    <section id="salary-issues" class="review-list" aria-live="polite"></section>
-
-    <section class="card">
-      <h2>정교사별 월 지급액</h2>
-      <div class="table-wrap">
-        <table class="budget-table">
-          <thead><tr><th>직원</th><th>현재 월 지급(기본+근속+시간외)</th><th>협상안 월 지급</th><th>고정급 시급</th><th>최저시급 대비</th></tr></thead>
-          <tbody id="salary-results"></tbody>
-        </table>
-      </div>
+      <p class="muted">배분액은 사업주 부담(4대보험·퇴직적립 19%)을 포함한 금액이다. 1인 월 상한 × 3명 × 반기 개월 수를 넘지 않는다.</p>
     </section>
 
     <section class="card">
-      <h2>인상률별 비교</h2>
-      <p class="muted">위에서 고른 시작월 기준으로 모든 정교사에 같은 인상률을 적용했을 때입니다.</p>
-      <div class="table-wrap">
-        <table class="budget-table">
-          <thead><tr><th>인상률</th><th>정교사 1인 월 기본급(첫 번째 정교사 기준)</th><th>연 손익</th><th>현재 대비</th><th>현금 마이너스 시작</th><th>최저 현금</th></tr></thead>
-          <tbody id="salary-compare"></tbody>
-        </table>
-      </div>
+      <h2>원아 수별 연 손익</h2>
+      <p class="muted">사협·어린이집 합산 2027년 1~12월 손익(원). 괄호는 현행 유지 대비 차이다. "충원"은 3월부터 원아 15명 이상이면 정교사 1명을 더 두는 계산이다.</p>
+      <div class="table-wrap"><table class="budget-table" id="profit-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>3월부터 10명일 때</h2>
+      <div class="table-wrap"><table class="budget-table" id="base-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>정교사 1인 연 보수</h2>
+      <p class="muted">월 급여 × 12 + 명절·들살이·생일수당 + 인상분·일시금·성과금(사업주 부담 제외). 국가 처우개선비와 원장 처우개선비는 넣지 않았다. 영아반 담임 차액은 정교사B 칸에 넣었고 실제 영아반 담임에게 붙는다.</p>
+      <div class="table-wrap"><table class="budget-table" id="pay-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>참고: 고정급을 올리면</h2>
+      <p class="muted">정교사 3명(대표교사 포함) 기본급을 1월부터 올릴 때 3월부터 10명 기준 연 손익. 시간외수당·퇴직적립이 함께 오른다. 고정급은 원아가 줄어도 내려가지 않는다.</p>
+      <div class="table-wrap"><table class="budget-table" id="raise-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>안별 근거</h2>
+      <ul class="muted budget-notes" id="proposal-notes"></ul>
     </section>
   </main>
 

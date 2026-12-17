@@ -70,13 +70,39 @@ assert.equal(extraCost(withNuri(scenarioPlan("teacher-2027"), 5)), 200000, "3월
 assert.ok(fifteen.profit < 0 && Budget.calculate(withNuri(Defaults.basePlan(), 6)).profit >= 0, "충원하면 15명 적자, 16명 흑자");
 
 // 원아 연동 인상·성과금은 기준 인원 초과분만, 상한까지만 적립한다.
-const bonusPlan = withNuri(scenarioPlan("freeze-2027"), 9); // 3월부터 19명
+const withBonus = (plan) => { plan.bonus.enabled = true; return plan; };
+const bonusPlan = withNuri(withBonus(Defaults.basePlan()), 9); // 3월부터 19명
 const bonusMonth = Budget.calculateMonth(bonusPlan, 2).cost.find((line) => line.key === "bonus").amount;
 assert.equal(bonusMonth, Math.round(3 * 70000 * 3 * 1.19), "19명은 상한 3명분");
-const overCap = Budget.calculateMonth(withNuri(scenarioPlan("freeze-2027"), 12), 2).cost.find((line) => line.key === "bonus").amount;
+const overCap = Budget.calculateMonth(withNuri(withBonus(Defaults.basePlan()), 12), 2).cost.find((line) => line.key === "bonus").amount;
 assert.equal(overCap, bonusMonth, "상한을 넘는 원아는 성과금을 늘리지 않는다");
-assert.equal(Budget.calculateMonth(scenarioPlan("freeze-2027"), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 성과금 없음");
+assert.equal(Budget.calculateMonth(withBonus(Defaults.basePlan()), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 성과금 없음");
 assert.equal(Budget.calculateMonth(base, 2).cost.find((line) => line.key === "bonus").amount, 0, "기본안은 원아 연동 인상 없음");
+
+// 흑자 연동 성과금: 3~8월·9~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함), 1인 월 10만원 상한, 적자 구간은 0.
+const incentiveLine = (result, month) => result.months[month].cost.find((line) => line.key === "incentive").amount;
+const expectedPools = (plan) => {
+  const off = Budget.clone(plan);
+  off.incentive.enabled = false;
+  const months = Budget.calculate(off).months;
+  return [[2, 7], [8, 11]].map(([from, to]) => {
+    const span = months.slice(from, to + 1);
+    const surplus = span.reduce((total, item) => total + item.profit, 0) - 420000 * span.length;
+    return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * 3 * span.length * 1.19)) : 0;
+  });
+};
+const incentive = scenarioPlan("incentive-2027");
+assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(incentive), month)), [0, 0], "10명이면 적자라 성과금 없음");
+const incentive15 = withNuri(scenarioPlan("incentive-2027"), 5);
+incentive15.hiring.enabled = false;
+const pools15 = expectedPools(incentive15);
+const result15 = Budget.calculate(incentive15);
+assert.ok(pools15[0] > 0 && pools15[1] > 0, "15명(충원 없음)이면 두 반기 모두 흑자");
+assert.deepEqual([7, 11].map((month) => incentiveLine(result15, month)), pools15, "8월·12월에 반기 흑자의 30%를 적립");
+assert.equal(result15.months.reduce((total, month) => total + month.cost.find((line) => line.key === "incentive").amount, 0), pools15[0] + pools15[1], "정산월 외에는 0");
+const incentive20 = withNuri(scenarioPlan("incentive-2027"), 10);
+incentive20.hiring.enabled = false;
+assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(incentive20), month)), [Math.round(100000 * 3 * 6 * 1.19), Math.round(100000 * 3 * 4 * 1.19)], "흑자가 커도 1인 월 10만원 상한");
 
 // 이사회 검토안: 근로지원금 +2만원은 원아 15명 이상인 달에만 정교사 3명에게 붙는다.
 const board = scenarioPlan("board-2027");

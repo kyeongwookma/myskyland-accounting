@@ -20,7 +20,7 @@ report_link=""
 if [ -f "$report_dir/2027 연석회의 협상안 비교.html" ]; then
   cp "$report_dir/2027 연석회의 협상안 비교.html" "$out/public/negotiation.html"
   [ -f "$report_dir/2027 연석회의 협상안 비교.pdf" ] && cp "$report_dir/2027 연석회의 협상안 비교.pdf" "$out/public/negotiation.pdf"
-  report_link='<a class="button ghost" href="/negotiation.html">협상안 비교</a>'
+  report_link='<a class="button ghost" href="/negotiation.html">협상안 비교(인쇄용)</a>'
 fi
 sed "s#<a class=\"button ghost\" href=\"index.html\">급여 화면</a>#$report_link$logout#" "$project_dir/budget.html" > "$out/public/index.html"
 cp "$out/public/index.html" "$out/public/budget.html"

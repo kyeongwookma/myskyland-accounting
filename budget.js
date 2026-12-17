@@ -116,6 +116,8 @@
     const bonusStarted = month + 1 >= (Number(bonus.fromMonth) || 1);
     const bonusSteps = bonus.enabled && bonusStarted ? Math.min(won(bonus.maxSteps), Math.max(0, counts.total - won(bonus.baseChildren))) : 0;
     addCost("bonus", bonus.label || "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
+    // 흑자 연동 성과금은 정산월에 calculate()가 채운다(반기 손익을 알아야 하므로).
+    addCost("incentive", (plan.incentive && plan.incentive.label) || "흑자 연동 성과금", "personnel", 0);
     addCost("meals", "급간식비", "operation", won(plan.meal.costPerMeal) * (Number(plan.meal.days) || 0) * (counts.total + activeStaff.length));
     addCost("specialActivity", "특별활동비(필요경비 지출)", "operation", plan.specialActivityFollowsSubsidy ? requiredCostSubsidy : 0);
     addCost("churchCost", "공공교회비 납부", "operation", counts.total * won(rates.churchFee));
@@ -126,8 +128,32 @@
     return { month, counts, staffCount: activeStaff.length, revenue, cost, revenueTotal, costTotal, profit: revenueTotal - costTotal };
   }
 
+  // 흑자 연동 성과금: 정산 구간(적용 시작월~정산월) 손익에서 대출원금 상환액을 뺀 흑자에 배분율을 곱한다.
+  // 사업주 부담을 포함한 총액이며, 1인 월 상한 × 인원 × 구간 개월 수 × (1 + 사업주 부담률)을 넘지 않는다. 적자 구간은 0.
+  function applyIncentive(plan, months) {
+    const rule = plan.incentive;
+    if (!rule || !rule.enabled) return;
+    const start = Math.max(0, (Number(rule.fromMonth) || 1) - 1);
+    const loan = won(plan.cash.loanPrincipal);
+    const employer = 1 + (Number(rule.employerRate) || 0);
+    const settles = [...new Set((rule.settleMonths || [12]).map((value) => Number(value) - 1))].filter((month) => month >= start && month < MONTHS).sort((a, b) => a - b);
+    let from = start;
+    for (const settle of settles) {
+      const span = months.slice(from, settle + 1);
+      const surplus = sum(span.map((item) => item.profit)) - loan * span.length;
+      const cap = won(rule.capPerPersonMonthly) * won(rule.recipients) * span.length * employer;
+      const pool = surplus > 0 ? Math.round(Math.min(surplus * (Number(rule.share) || 0), cap)) : 0;
+      const target = months[settle];
+      target.cost.find((line) => line.key === "incentive").amount = pool;
+      target.costTotal += pool;
+      target.profit -= pool;
+      from = settle + 1;
+    }
+  }
+
   function calculate(plan) {
     const months = Array.from({ length: MONTHS }, (_, month) => calculateMonth(plan, month));
+    applyIncentive(plan, months);
     const cash = [];
     let balance = won(plan.cash.startingCash);
     let firstNegativeMonth = null;
@@ -198,25 +224,5 @@
     return issues;
   }
 
-  // 연봉 협상: 인상률(%)을 적용한 기본급, 10원 단위 반올림.
-  const raisedSalary = (baseSalary, ratePercent) => Math.round((won(baseSalary) * (1 + (Number(ratePercent) || 0) / 100)) / 10) * 10;
-
-  // newSalaries = { 직원id: 새 기본급 }. startMonth(1~12)부터 새 기본급을 적용한다. 1월이면 행을 그대로 바꾸고,
-  // 중간 월이면 기존 행을 startMonth-1월에서 끝내고 같은 조건의 새 행을 이어 붙여 월별 인원·퇴직적립이 이어지게 한다.
-  function applyRaise(plan, newSalaries, startMonth) {
-    const next = clone(plan);
-    const from = Math.min(12, Math.max(1, Math.trunc(Number(startMonth)) || 1));
-    for (const staff of [...next.staff]) {
-      if (!(staff.id in newSalaries)) continue;
-      const salary = won(newSalaries[staff.id]);
-      if (from <= (Number(staff.startMonth) || 1)) { staff.baseSalary = salary; continue; }
-      if (from > (Number(staff.endMonth) || 12)) continue;
-      const after = { ...staff, id: `${staff.id}-raise`, baseSalary: salary, startMonth: from };
-      staff.endMonth = from - 1;
-      next.staff.push(after);
-    }
-    return next;
-  }
-
-  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone, raisedSalary, applyRaise };
+  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
 });

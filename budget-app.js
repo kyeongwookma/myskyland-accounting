@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "skyland-budget";
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const { MONTHS, MONTH_LABELS, CLASSES } = Budget;
   const $ = (selector) => document.querySelector(selector);
   const fmt = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
@@ -39,6 +39,12 @@
         item.plan.rates.institutionInfant0 = item.plan.rates.institutionInfant0 || defaults.rates.institutionInfant0;
       }
       parsed.schemaVersion = 3;
+    }
+    // v3 → v4: 흑자 연동 성과금(incentive)이 생겼다. 예전 시나리오는 꺼 둔다.
+    if (parsed.schemaVersion === 3) {
+      const defaults = BUDGET_2027.basePlan();
+      for (const item of parsed.scenarios) item.plan.incentive = item.plan.incentive || { ...defaults.incentive, enabled: false };
+      parsed.schemaVersion = 4;
     }
     if (parsed.schemaVersion !== SCHEMA_VERSION || !Array.isArray(parsed.scenarios) || !parsed.scenarios.length) throw new Error(`지원하지 않는 저장 형식(schemaVersion ${parsed.schemaVersion})`);
     return parsed;
@@ -205,7 +211,17 @@
       <label>상한(초과 인원)${numberInput("bonus.maxSteps", { label: "상한" })}</label>
       <label>대상 인원${numberInput("bonus.recipients", { label: "대상 인원" })}</label>
       <label>사업주 부담률(소수)${numberInput("bonus.employerRate", { step: 0.01, label: "사업주 부담률" })}</label>
-      <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 사업주 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 근로지원금 +2만원"은 기준 14·금액 20,000·상한 1·대상 3입니다. 성과금 협상안은 반기 평균으로 판정하지만 예산에서는 매월 원아 수로 추정합니다.</p></div>`;
+      <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 사업주 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 근로지원금 +2만원"은 기준 14·금액 20,000·상한 1·대상 3입니다.</p></div>
+      <div class="card settings-card budget-settings"><h2>흑자 연동 성과금(반기 정산)</h2>
+      <label class="inline-check">${checkbox("incentive.enabled", "흑자 연동 성과금 반영")} 비용에 반영</label>
+      <label>결과표 이름${textInput("incentive.label", "결과표 이름")}</label>
+      <label>적용 시작월${numberInput("incentive.fromMonth", { min: 1, label: "성과금 적용 시작월" })}</label>
+      <label>정산월(쉼표로 구분)<input type="text" id="incentive-settle" value="${escapeHtml((plan().incentive.settleMonths || []).join(","))}"></label>
+      <label>흑자 배분율(소수)${numberInput("incentive.share", { step: 0.05, label: "흑자 배분율" })}</label>
+      <label>1인 월 상한${numberInput("incentive.capPerPersonMonthly", { label: "1인 월 상한" })}</label>
+      <label>대상 인원${numberInput("incentive.recipients", { label: "성과금 대상 인원" })}</label>
+      <label>사업주 부담률(소수)${numberInput("incentive.employerRate", { step: 0.01, label: "성과금 사업주 부담률" })}</label>
+      <p class="muted">정산월마다 직전 정산 다음 달부터의 손익 합계에서 대출원금 상환액을 뺀 흑자에 배분율을 곱해 그 달 비용으로 잡습니다. 사업주 부담을 포함한 금액이고, <code>1인 월 상한 × 대상 인원 × 개월 수 × (1 + 사업주 부담률)</code>을 넘지 않습니다. 적자인 구간은 0원입니다.</p></div>`;
   }
 
   function renderEditors() {
@@ -277,7 +293,7 @@
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${result.firstNegativeMonth}월부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
-    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(직원 6명: 현 보조교사가 누리보조 전환, 급식비지원 인당 7,400원, 실제 반 인원 반영, 3월 영아 5명 모두 만2세, 현행 처우 유지, 2월 17명, 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(협상 시나리오 정리: 재정 제안(흑자 연동 성과금)·근속수당 조정 추가, 총액 동결안 제외). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "경고"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;
@@ -345,8 +361,10 @@
     document.addEventListener("input", (event) => {
       const element = event.target;
       if (element.id === "scenario-name") { scenario().name = element.value; saveState(); renderScenarioBarOptionsOnly(); renderCompare(); return; }
-      if (element.id === "sabbatical-months") {
-        plan().staffCost.sabbaticalMonths = element.value.split(/[,\s]+/).map(Number).filter((month) => Number.isInteger(month) && month >= 1 && month <= 12);
+      if (element.id === "sabbatical-months" || element.id === "incentive-settle") {
+        const months = element.value.split(/[,\s]+/).map(Number).filter((month) => Number.isInteger(month) && month >= 1 && month <= 12);
+        if (element.id === "sabbatical-months") plan().staffCost.sabbaticalMonths = months;
+        else plan().incentive.settleMonths = months;
         saveState(); renderResults(); return;
       }
       if (!element.dataset.path) return;

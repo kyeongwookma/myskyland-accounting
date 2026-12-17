@@ -12,7 +12,7 @@
   // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
   // 직원은 실명 대신 역할로만 적는다. 기존 누리보조(5시간)는 2027-01부터 육아휴직이라 급여·보험·퇴직적립을 0으로 두어 행에서 뺐고, 현 보조교사가 5시간 누리보조 역할을 맡는다(직원 6명).
   // 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-17";
+  const UPDATED = "2026-12-17(협상안)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -108,6 +108,8 @@
         { name: "예비비", group: "operation", months: every(0) }
       ],
       bonus: { enabled: false, label: "원아 연동 성과금", fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
+      // 흑자 연동 성과금(반기 정산). 기본안에서는 쓰지 않는다.
+      incentive: { enabled: false, label: "흑자 연동 성과금(반기 정산)", fromMonth: 3, settleMonths: [8, 12], share: 0.3, capPerPersonMonthly: 100000, recipients: 3, employerRate: 0.19 },
       cash: {
         startingCash: 32996064,
         loanPrincipal: 420000,
@@ -118,14 +120,25 @@
     };
   }
 
-  const regularTeachers = (plan) => plan.staff.filter((staff) => staff.kind === "director" || staff.kind === "teacher");
+  const teacherB = (plan) => plan.staff.find((staff) => staff.id === "teacher-b");
   const addExpense = (plan, name, values) => plan.expenses.splice(2, 0, { name, group: "personnel", months: values });
 
-  // 2026-12 협상안 v4: 근로지원금을 기본급에 흡수하고 명절·생일수당을 없애는 대신 14명 초과분을 성과금으로 적립한다.
-  function freezePlan() {
+  // 재정 제안(인센티브형): 고정급은 법정 최저임금 반영 외에 올리지 않는다(근로지원금·명절·생일수당은 현행 유지, 깎지 않음).
+  // 2026 합의("원아 17명 이상이면 근로지원금 +2만원")를 채우는 2월은 일시금 1인 10만원으로 정리한다.
+  // 3~8월, 9~12월 반기마다 손익에서 대출원금 상환액을 뺀 흑자의 30%를 정교사 3명에게 나눈다(1인 월 10만원 상한, 적자면 0).
+  function incentivePlan() {
     const plan = basePlan();
-    for (const staff of regularTeachers(plan)) Object.assign(staff, { workSupportPay: 0, holidayAllowance: 0, birthdayAllowance: 0 });
-    plan.bonus.enabled = true;
+    addExpense(plan, "2월 일시금(정교사 3명 × 10만원)", only(2, 300000));
+    plan.incentive.enabled = true;
+    return plan;
+  }
+
+  // 근속수당 표 조정안(이사회 대화): 연 1만원씩 올려 10년 이상 10만원, 0년은 1만원.
+  // 경력 정리표 기준 대표교사 약 10.1년·정교사A 약 11.1년(2026-03)이라 둘 다 10만원, 정교사B는 경력 미확인으로 0~1년(1만원) 가정.
+  function tenurePlan() {
+    const plan = basePlan();
+    for (const id of ["director", "teacher-a"]) plan.staff.find((staff) => staff.id === id).seniorityPay = 100000;
+    teacherB(plan).seniorityPay = 10000;
     return plan;
   }
 
@@ -133,18 +146,18 @@
   // 영아반 차액은 정교사B 칸에 넣었다. 실제 영아반 담임 칸으로 옮겨도 합계는 같다.
   function boardPlan() {
     const plan = basePlan();
-    plan.staff.find((staff) => staff.id === "teacher-b").extraPay = 100000;
+    teacherB(plan).extraPay = 100000;
     addExpense(plan, "2월 위로금(정교사 3명 × 10만원)", only(2, 300000));
     Object.assign(plan.bonus, { enabled: true, label: "근로지원금 +2만원(15명 이상인 달, 정교사 3명)", fromMonth: 3, baseChildren: 14, perChild: 20000, maxSteps: 1, recipients: 3 });
     return plan;
   }
 
   // 교사회 요구(`2026년 … 연석회의 합의서를 바탕으로 내용을 정리하였다.hwpx`, 2026-12-16):
-  // 2월부터(17명) 근로지원금 +2만원, 영아방 교사 처우를 유아방에 맞춤(차액 월 10만원 가정, 문서에는 "1~2만원 차이"),
+  // 2월부터(17명) 근로지원금 +2만원, 영아방 교사 처우를 유아방에 맞춤(국가 처우 차이 월 10만원: 유아반 38만·영아반 28만원, 문서에는 "1~2만원 차이"),
   // 아이들이 충원되어 교사 1인이 더 근무하면 업무추진비 180만원 → 200만원.
   function teacherRequestPlan() {
     const plan = basePlan();
-    plan.staff.find((staff) => staff.id === "teacher-b").extraPay = 100000;
+    teacherB(plan).extraPay = 100000;
     plan.hiring.extraCost = 20000;
     Object.assign(plan.bonus, { enabled: true, label: "근로지원금 +2만원(2월부터, 정교사 3명)", fromMonth: 2, baseChildren: 0, perChild: 20000, maxSteps: 1, recipients: 3 });
     return plan;
@@ -174,7 +187,8 @@
   }
 
   // 기본 시나리오에서 빠진 id. '기본안 다시 불러오기'를 누르면 브라우저에 남은 같은 id 시나리오도 지운다.
-  const RETIRED_IDS = ["infant-mix-2027"];
+  // freeze-2027: 근로지원금을 흡수하는 AI 초안. 기존 근로지원금은 낮추지 않는다는 설명과 맞지 않아 뺐다.
+  const RETIRED_IDS = ["infant-mix-2027", "freeze-2027"];
 
   return {
     updated: UPDATED,
@@ -182,9 +196,10 @@
     basePlan,
     scenarios: () => [
       { id: "base-2027", name: "2027 기본(현행 처우 유지, 3월 10명)", plan: basePlan() },
-      { id: "freeze-2027", name: "협상안: 총액 동결 + 14명 초과 성과금", plan: freezePlan() },
+      { id: "incentive-2027", name: "재정 제안: 고정급 동결 + 2월 일시금 + 흑자 연동 성과금", plan: incentivePlan() },
       { id: "board-2027", name: "이사회 검토안: 2월 위로금 + 15명부터 +2만 + 영아반 차액", plan: boardPlan() },
       { id: "teacher-2027", name: "교사회 요구: 2월부터 +2만 + 영아반 차액 + 충원 시 업무추진비", plan: teacherRequestPlan() },
+      { id: "tenure-2027", name: "근속수당 조정: 연 1만원씩, 10년 이상 10만원", plan: tenurePlan() },
       { id: "recruit-2027", name: "모집(6월부터 유아 +4, 14명)", plan: recruitmentPlan() },
       { id: "recruit-hire-2027", name: "모집(3월부터 유아 +5, 15명) + 정교사 충원", plan: recruitWithHirePlan() },
       { id: "stay-2027", name: "비교: 탈퇴 예정 1가구가 남으면(3월 11명)", plan: stayPlan() }
