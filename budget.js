@@ -198,5 +198,25 @@
     return issues;
   }
 
-  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
+  // 연봉 협상: 인상률(%)을 적용한 기본급, 10원 단위 반올림.
+  const raisedSalary = (baseSalary, ratePercent) => Math.round((won(baseSalary) * (1 + (Number(ratePercent) || 0) / 100)) / 10) * 10;
+
+  // newSalaries = { 직원id: 새 기본급 }. startMonth(1~12)부터 새 기본급을 적용한다. 1월이면 행을 그대로 바꾸고,
+  // 중간 월이면 기존 행을 startMonth-1월에서 끝내고 같은 조건의 새 행을 이어 붙여 월별 인원·퇴직적립이 이어지게 한다.
+  function applyRaise(plan, newSalaries, startMonth) {
+    const next = clone(plan);
+    const from = Math.min(12, Math.max(1, Math.trunc(Number(startMonth)) || 1));
+    for (const staff of [...next.staff]) {
+      if (!(staff.id in newSalaries)) continue;
+      const salary = won(newSalaries[staff.id]);
+      if (from <= (Number(staff.startMonth) || 1)) { staff.baseSalary = salary; continue; }
+      if (from > (Number(staff.endMonth) || 12)) continue;
+      const after = { ...staff, id: `${staff.id}-raise`, baseSalary: salary, startMonth: from };
+      staff.endMonth = from - 1;
+      next.staff.push(after);
+    }
+    return next;
+  }
+
+  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone, raisedSalary, applyRaise };
 });

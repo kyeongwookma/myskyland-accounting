@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>하늘땅 정교사 연봉 협상 시뮬레이션</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">하늘땅 어린이집</p>
+      <h1>정교사 연봉 협상 시뮬레이션</h1>
+    </div>
+    <div class="header-actions">
+      <a class="button ghost" href="budget.html">예산 화면</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>협상안 입력</h2>
+      <p id="salary-source" class="muted"></p>
+      <div class="budget-bar" style="padding:0;border:0;background:none">
+        <label>인상 시작월 <select id="raise-start"></select></label>
+        <label>일괄 인상률(%) <input id="raise-rate" type="number" min="0" max="50" step="0.1" value="3"></label>
+        <button id="apply-rate" class="button secondary" type="button">모든 정교사에 적용</button>
+        <button id="reset-salary" class="button ghost" type="button">현재 기본급으로 되돌리기</button>
+      </div>
+      <div class="table-wrap">
+        <table class="budget-table">
+          <thead><tr><th>직원</th><th>현재 월 기본급(원)</th><th>협상안 월 기본급(원)</th><th>인상액(원)</th><th>인상률</th></tr></thead>
+          <tbody id="salary-inputs"></tbody>
+        </table>
+      </div>
+      <p class="muted">근속수당·시간외·연차 등 다른 수당은 그대로 두고 기본급만 바꿉니다. 인상액은 시작월부터 12월까지 적용됩니다. 원장(대표교사)은 포함하지 않습니다.</p>
+    </section>
+
+    <section class="budget-summary" aria-label="요약">
+      <div class="card budget-stat"><span>연 손익</span><strong id="sum-profit"></strong><small id="sum-profit-delta"></small></div>
+      <div class="card budget-stat"><span>연 인건비 증가(회사 부담)</span><strong id="sum-cost"></strong><small>보험·퇴직적립·시간외 포함</small></div>
+      <div class="card budget-stat"><span>현금 마이너스</span><strong id="sum-cash"></strong><small id="sum-cash-note"></small></div>
+      <div class="card budget-stat"><span>손익분기</span><strong id="sum-break-even"></strong><small>3월부터 누리 만3세를 더한다고 가정</small></div>
+    </section>
+    <section id="salary-issues" class="review-list" aria-live="polite"></section>
+
+    <section class="card">
+      <h2>정교사별 월 지급액</h2>
+      <div class="table-wrap">
+        <table class="budget-table">
+          <thead><tr><th>직원</th><th>현재 월 지급(기본+근속+시간외)</th><th>협상안 월 지급</th><th>고정급 시급</th><th>최저시급 대비</th></tr></thead>
+          <tbody id="salary-results"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>인상률별 비교</h2>
+      <p class="muted">위에서 고른 시작월 기준으로 모든 정교사에 같은 인상률을 적용했을 때입니다.</p>
+      <div class="table-wrap">
+        <table class="budget-table">
+          <thead><tr><th>인상률</th><th>정교사 1인 월 기본급(첫 번째 정교사 기준)</th><th>연 손익</th><th>현재 대비</th><th>현금 마이너스 시작</th><th>최저 현금</th></tr></thead>
+          <tbody id="salary-compare"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/budget-2027.js"></script>
+  <script src="budget.js"></script>
+  <script src="salary-app.js"></script>
+</body>
+</html>

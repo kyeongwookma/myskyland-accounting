@@ -10,7 +10,7 @@ project_name="${BUDGET_PROJECT:-skyland-budget}"
 
 rm -rf "$out"
 mkdir -p "$out/public/data" "$out/functions"
-cp "$project_dir/budget.js" "$project_dir/budget-app.js" "$project_dir/styles.css" "$out/public/"
+cp "$project_dir/budget.js" "$project_dir/budget-app.js" "$project_dir/salary-app.js" "$project_dir/styles.css" "$out/public/"
 cp "$project_dir/data/budget-2027.js" "$out/public/data/"
 # 이 사이트에는 급여 화면이 없으므로 머리말의 급여 화면 링크를 로그아웃 링크로 바꾼다.
 logout='<a class="button ghost" href="/__logout">로그아웃</a>'
@@ -24,6 +24,7 @@ if [ -f "$report_dir/2027 연석회의 협상안 비교.html" ]; then
 fi
 sed "s#<a class=\"button ghost\" href=\"index.html\">급여 화면</a>#$report_link$logout#" "$project_dir/budget.html" > "$out/public/index.html"
 cp "$out/public/index.html" "$out/public/budget.html"
+cp "$project_dir/salary.html" "$out/public/salary.html"
 cp "$project_dir/deploy/budget/functions/_middleware.js" "$project_dir/deploy/budget/functions/package.json" "$out/functions/"
 echo "예산 사이트 파일 생성: $out"
 [ "${1:-}" = "--build-only" ] && exit 0
