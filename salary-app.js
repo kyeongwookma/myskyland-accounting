@@ -68,7 +68,7 @@
 
     const issues = Budget.validatePlan(proposedPlan, proposed).filter((issue) => issue.message.includes("최저시급") || issue.message.includes("현금"));
     $("#salary-issues").innerHTML = issues.length
-      ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "주의"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
+      ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "경고"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 최저시급 미달과 현금 부족이 없습니다.</div>`;
 
     const minimumWage = Budget.won(basePlan.minimumWage);

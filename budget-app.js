@@ -279,7 +279,7 @@
     const issues = Budget.validatePlan(current, result);
     if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(직원 6명: 현 보조교사가 누리보조 전환, 급식비지원 인당 7,400원, 실제 반 인원 반영, 3월 영아 5명 모두 만2세, 현행 처우 유지, 2월 17명, 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
-      ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "주의"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
+      ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "경고"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;
     const calc = {};
     result.months.forEach((month, index) => { calc[`children-${index}`] = month.counts.total; calc[`staff-count-${index}`] = month.staffCount; });

@@ -194,7 +194,7 @@
       const fixedHourly = (won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + won(staff.extraPay)) / hours;
       if (minimumWage && fixedHourly < minimumWage) issues.push({ level: "error", message: `${label}: 고정급 시급 ${Math.floor(fixedHourly).toLocaleString("ko-KR")}원이 최저시급 ${minimumWage.toLocaleString("ko-KR")}원보다 낮습니다.` });
     });
-    if (result.firstNegativeMonth) issues.push({ level: "error", message: `${result.firstNegativeMonth}월 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
+    if (result.firstNegativeMonth) issues.push({ level: "warning", message: `${result.firstNegativeMonth}월 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
     return issues;
   }
 
