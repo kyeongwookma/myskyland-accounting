@@ -10,8 +10,9 @@
   // 2024년생 신입 2명이 2월에 한 달 먼저 등원해 2월 17명. 2020년생은 2월 졸업, 2021년생 1가구는 탈퇴 예정으로 3월 10명.
   // 3월부터 유아 5명(2021년생 2·2023년생 3), 영아 5명(2024년생 5, 모두 만2세). 반 연령은 출생연도·학년도(3월~2월) 기준이다.
   // 정교사 처우는 2026년 현행(근로지원금·명절·생일수당)을 유지하고, 기본급만 2027년 최저임금에 맞춘다.
-  // 직원은 실명 대신 역할로만 적는다. 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-16(4차)";
+  // 직원은 실명 대신 역할로만 적는다. 기존 누리보조(5시간)는 2027-01부터 육아휴직이라 급여·보험·퇴직적립을 0으로 두어 행에서 뺐고, 현 보조교사가 5시간 누리보조 역할을 맡는다(직원 6명).
+  // 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
+  const UPDATED = "2026-12-17";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -51,7 +52,8 @@
         nuriExtraPerNuri: 50000,
         requiredCostPerAge45: 70000,
         operationPerChild: 14600,
-        mealSubsidyPerChild: 9100,
+        // 2026 보조금 표(어린이집 운영지원 급식비 인당 7,400원).
+        mealSubsidyPerChild: 7400,
         infantOperationPerInfant: 10000,
         infantClassFixed: 100000,
         memberFee: 410000,
@@ -64,14 +66,14 @@
         { name: "조리원 인건비", months: every(700000) },
         { name: "아침돌봄·연장보육료", months: every(450000) },
         { name: "냉난방비", months: only(6, 550000) },
-        { name: "영아반 보조교사 인건비 지원(2026 단가)", months: every(1202830) }
+        // 보조금 표에는 연장보육전담교사 인건비 1건만 있다. 영아반 보조교사가 없어도 받는지 확인 필요.
+        { name: "보조교사 인건비 지원(확인 필요)", months: every(1202830) }
       ],
       staff: [
         teacher({ id: "director", role: "대표교사(원장 겸임)", kind: "director", seniorityPay: 75000, positionPay: 200000, workSupportPay: 40000, outingAllowance: 300000 }),
         teacher({ id: "teacher-a", role: "정교사A", seniorityPay: 75000, workSupportPay: 40000 }),
         teacher({ id: "teacher-b", role: "정교사B(2026년 입사)" }),
-        partTime({ id: "assistant", role: "누리보조(5시간, 육아휴직 대체)", kind: "assistant", monthlyHours: 131, baseSalary: 1421350 }),
-        partTime({ id: "assistant-2", role: "영아반 보조교사(4시간, 인건비 지원 대상)", kind: "assistant", monthlyHours: 105, baseSalary: 1139000 }),
+        partTime({ id: "assistant-2", role: "누리보조(현 보조교사 전환, 5시간)", kind: "assistant", monthlyHours: 131, baseSalary: 1421350 }),
         partTime({ id: "extended", role: "연장교사(4시간)", kind: "extended", monthlyHours: 105, baseSalary: 1139000 }),
         partTime({ id: "cook", role: "조리사(6.5시간)", kind: "cook", monthlyHours: 170, baseSalary: 1849300 })
       ],
