@@ -14,7 +14,8 @@
     { key: "nuri4", label: "누리 만4세", group: "nuri" },
     { key: "nuri3", label: "누리 만3세", group: "nuri" },
     { key: "infant2", label: "영아 만2세", group: "infant" },
-    { key: "infant1", label: "영아 만1세", group: "infant" }
+    { key: "infant1", label: "영아 만1세", group: "infant" },
+    { key: "infant0", label: "영아 만0세", group: "infant" }
   ];
 
   const won = (value) => {
@@ -61,7 +62,7 @@
     const counts = {};
     for (const item of CLASSES) counts[item.key] = Math.max(0, won((plan.enrollment[item.key] || [])[month]));
     counts.nuri = counts.nuri5 + counts.nuri4 + counts.nuri3;
-    counts.infant = counts.infant2 + counts.infant1;
+    counts.infant = counts.infant2 + counts.infant1 + counts.infant0;
     counts.age45 = counts.nuri5 + counts.nuri4;
     counts.total = counts.nuri + counts.infant;
     return counts;
@@ -77,9 +78,10 @@
     const addRevenue = (key, label, group, amount) => revenue.push({ key, label, group, amount: won(amount) });
 
     addRevenue("iSarang", "아이사랑(부모보육료 정부지원)", "government",
-      counts.nuri * termRate(rates.iSarangNuri, month) + counts.infant2 * termRate(rates.iSarangInfant2, month) + counts.infant1 * termRate(rates.iSarangInfant1, month));
+      counts.nuri * termRate(rates.iSarangNuri, month) + counts.infant2 * termRate(rates.iSarangInfant2, month) + counts.infant1 * termRate(rates.iSarangInfant1, month) + counts.infant0 * termRate(rates.iSarangInfant0, month));
+    // 만0세반 인센티브(결원 보전)는 기준을 확인하지 못해 넣지 않는다.
     addRevenue("institution", "영아 기관보육료", "government",
-      counts.infant2 * termRate(rates.institutionInfant2, month) + counts.infant1 * termRate(rates.institutionInfant1, month));
+      counts.infant2 * termRate(rates.institutionInfant2, month) + counts.infant1 * termRate(rates.institutionInfant1, month) + counts.infant0 * termRate(rates.institutionInfant0, month));
     addRevenue("infantIncentive", "영아반 인센티브", "government",
       infantIncentive(counts.infant2, won(rates.infant2Capacity), won(rates.infant2MinCount), termRate(rates.institutionInfant2, month))
       + infantIncentive(counts.infant1, won(rates.infant1Capacity), won(rates.infant1MinCount), termRate(rates.institutionInfant1, month)));
