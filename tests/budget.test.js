@@ -52,6 +52,11 @@ assert.equal(fifteen.months[2].cost.find((line) => line.key === "staff-hired-tea
 assert.deepEqual(Budget.breakEven(base), { extra: 4, children: 14 }, "충원 없이 손익분기 14명");
 assert.deepEqual(Budget.breakEven(base, "nuri3", 2, 40, 15), { extra: 7, children: 17 }, "15명부터 정교사를 충원하면 손익분기 17명");
 assert.ok(fourteen.profit >= 0 && Budget.calculate(withNuri(Defaults.basePlan(), 3)).profit < 0, "14명 흑자, 13명 적자");
+
+// 교사회 요구의 업무추진비 증액은 충원한 달에만 붙는다(10명이면 0원, 3월부터 15명이면 3~12월 월 2만원).
+const extraCost = (plan) => Budget.calculate(plan).months.reduce((total, month) => total + month.cost.find((line) => line.key === "hiringExtra").amount, 0);
+assert.equal(extraCost(scenarioPlan("teacher-2027")), 0, "충원이 없으면 업무추진비 증액 없음");
+assert.equal(extraCost(withNuri(scenarioPlan("teacher-2027"), 5)), 200000, "3월부터 충원하면 연 20만원");
 assert.ok(fifteen.profit < 0 && Budget.calculate(withNuri(Defaults.basePlan(), 6)).profit < 0 && Budget.calculate(withNuri(Defaults.basePlan(), 7)).profit >= 0, "충원하면 15·16명 적자, 17명 흑자");
 
 // 원아 연동 인상·성과금은 기준 인원 초과분만, 상한까지만 적립한다.
