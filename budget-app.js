@@ -96,7 +96,7 @@
     const rows = CLASSES.map((item) => `<tr><th scope="row">${item.label}</th>${MONTH_LABELS.map((label, month) => `<td>${numberInput(`enrollment.${item.key}.${month}`, { label: `${label} ${item.label}` })}</td>`).join("")}<td><button class="button ghost small" type="button" data-copy-march="${item.key}">3월 값 → 12월까지</button></td></tr>`).join("");
     const totals = `<tr class="calculated-cell"><th scope="row">원아 합계</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="children-${month}"></td>`).join("")}<td></td></tr>`
       + `<tr class="calculated-cell"><th scope="row">직원 수</th>${MONTH_LABELS.map((_, month) => `<td class="money" data-calc="staff-count-${month}"></td>`).join("")}<td></td></tr>`;
-    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><p class="muted">반 연령은 만 나이 학년도 기준입니다(엑셀·카톡의 "3세반"은 한국식 나이로 2024년생). 2027 기본안은 3월 신입 2025년생 3명 중 2명이 2월에 먼저 등원해 2월이 17명입니다. 2월은 2026학년도라 이 2명은 만0세반 단가(부모보육료 584,000원, 기관보육료 693,000원)로 계산합니다. 3월부터 원아가 충원 기준(3번 탭) 이상이면 정교사 1명이 늘어 직원 수에 나타납니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
+    $("#tab-enrollment").innerHTML = `<div class="card"><h2>월별 원아 수</h2><p class="muted">학년도 반 기준으로 입력합니다. 1~2월은 지난 학년도 반, 3월부터는 새 학년도 반입니다(예: 2023년생은 1~2월 영아 만2세, 3월부터 누리 만3세). 입력하면 아래 요약과 결과가 바로 다시 계산됩니다.</p><p class="muted">반 연령은 만 나이 학년도 기준입니다(엑셀·카톡의 "3세반"은 한국식 나이로 2024년생). 2027 기본안은 2024년생 신입 2명이 2월에 먼저 등원해 2월이 17명이고, 3월부터 영아 5명이 모두 2024년생(만2세)입니다. 반은 출생연도로 정하고 3월(학년도 시작)에 한꺼번에 올라갑니다. 3월부터 원아가 충원 기준(3번 탭) 이상이면 정교사 1명이 늘어 직원 수에 나타납니다.</p><div class="table-wrap"><table class="budget-table">${monthHeader("<th></th>")}${rows}${totals}</table></div></div>`;
   }
 
   function rateRow(label, key, note = "") {
@@ -277,7 +277,7 @@
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${result.firstNegativeMonth}월부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
-    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(현행 처우 유지, 2월 17명(조기 등원 2명은 만0세반), 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(실제 반 인원 반영, 3월 영아 5명 모두 만2세, 현행 처우 유지, 2월 17명, 업무추진비 분리, 교사 충원 규칙, 협상 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "주의"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;
@@ -391,7 +391,7 @@
       if (!confirm("2027 기본 시나리오를 다시 추가합니다. 같은 이름의 기존 시나리오는 기본값으로 바뀌고, 직접 만든 시나리오는 그대로 남습니다. 계속할까요?")) return;
       const defaults = BUDGET_2027.scenarios();
       const defaultIds = new Set(defaults.map((item) => item.id));
-      state.scenarios = defaults.concat(state.scenarios.filter((item) => !defaultIds.has(item.id)));
+      state.scenarios = defaults.concat(state.scenarios.filter((item) => !defaultIds.has(item.id) && !(BUDGET_2027.retiredIds || []).includes(item.id)));
       state.defaultsUpdated = BUDGET_2027.updated;
       state.activeId = BUDGET_2027.scenarios()[0].id; saveState(); renderAll(); toast("기본안을 다시 불러왔습니다.");
     });
