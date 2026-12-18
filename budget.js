@@ -125,9 +125,9 @@
     const bonus = plan.bonus || {};
     const bonusStarted = month + 1 >= (Number(bonus.fromMonth) || 1);
     const bonusSteps = bonus.enabled && bonusStarted ? Math.min(won(bonus.maxSteps), Math.max(0, counts.total - won(bonus.baseChildren))) : 0;
-    addCost("bonus", bonus.label || "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
-    // 흑자 연동 성과금은 정산월에 calculate()가 채운다(정산 구간 손익을 알아야 하므로).
-    addCost("incentive", (plan.incentive && plan.incentive.label) || "흑자 연동 성과금", "personnel", 0);
+    addCost("bonus", bonus.label || "원아 연동 인상", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
+    // 근로지원금은 정산월에 calculate()가 채운다(정산 구간 손익을 알아야 하므로).
+    addCost("incentive", (plan.incentive && plan.incentive.label) || "근로지원금", "personnel", 0);
     addCost("meals", "급간식비", "operation", won(plan.meal.costPerMeal) * (Number(plan.meal.days) || 0) * (counts.total + activeStaff.length));
     addCost("specialActivity", "특별활동비(필요경비 지출)", "operation", plan.specialActivityFollowsSubsidy ? requiredCostSubsidy : 0);
     addCost("churchCost", "공공교회비 납부", "operation", counts.total * won(rates.churchFee));
@@ -138,16 +138,16 @@
     return { month, counts, staff: activeStaff, staffCount: activeStaff.length, revenue, cost, revenueTotal, costTotal, profit: revenueTotal - costTotal };
   }
 
-  // 성과금 배분 가중치: 대상 직무(kinds)이면 월 기준시간 ÷ 209(8시간 근무 = 1), 아니면 0.
+  // 근로지원금 배분 가중치: 대상 직무(kinds)이면 월 기준시간 ÷ 209(8시간 근무 = 1), 아니면 0.
   const FULL_TIME_HOURS = 209;
   function incentiveWeight(rule, staff) {
     if (!(rule.kinds || []).includes(staff.kind)) return 0;
     return rule.weightByHours === false ? 1 : (Number(staff.monthlyHours) || 0) / FULL_TIME_HOURS;
   }
 
-  // 흑자 연동 성과금: 정산 구간(적용 시작월~정산월) 손익에서 대출원금 상환액을 뺀 흑자에 배분율을 곱한다.
-  // 사업주 부담을 포함한 총액이며, 8시간 환산 1인 월 상한 × 환산 인원 × 구간 개월 수 × (1 + 사업주 부담률)을 넘지 않는다. 적자 구간은 0.
-  // 정산월에 일하는 대상 직원에게 근무시간 비례로 나눈다(사업주 부담 제외 금액).
+  // 근로지원금(흑자가 날 때만): 정산 구간(적용 시작월~정산월) 손익에서 대출원금 상환액을 뺀 흑자에 배분율을 곱한다.
+  // 회사 4대보험·퇴직금 부담을 포함한 총비용이며, 8시간 환산 1인 월 상한 × 환산 인원 × 구간 개월 수 × (1 + 회사 부담률)을 넘지 않는다. 적자 구간은 0.
+  // 정산월에 일하는 대상 직원에게 근무시간 비례로 나눈다(회사 부담 제외 금액).
   function applyIncentive(plan, months) {
     const payouts = [];
     const rule = plan.incentive;

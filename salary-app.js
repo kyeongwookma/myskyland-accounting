@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // 2027 처우·근로지원금 예시. 예산 화면과 같은 계산(Budget.calculate)으로 원아 시나리오별 흑자와 근로지원금(성과금) 배분을 보여 준다.
+  // 2027 처우·근로지원금 예시. 예산 화면과 같은 계산(Budget.calculate)으로 원아 시나리오별 흑자와 근로지원금 배분을 보여 준다.
   // 기준은 프로그램 기본값(data/budget-2027.js)이다. 예산 화면에서 고친 값은 쓰지 않는다.
   const $ = (selector) => document.querySelector(selector);
   const fmt = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
@@ -33,7 +33,7 @@
     const withPlans = scenarios.map((item) => ({ item, plan: applySettings(Budget.clone(item.plan)) }));
     const roles = [];
     for (const { plan } of withPlans) for (const staff of plan.staff) if (plan.incentive.kinds.includes(staff.kind) && !roles.some((role) => role.id === staff.id)) roles.push({ id: staff.id, role: staff.role });
-    const head = `<tr><th>시나리오</th><th>2027년 12월 원아</th><th>성과금 전 연 손익</th><th>근로지원금 적립(사업주 부담 포함)</th><th>성과금 후 연 손익</th>${roles.map((role) => `<th>${escapeHtml(role.role)}</th>`).join("")}<th>2027년 12월 말 현금</th></tr>`;
+    const head = `<tr><th>시나리오</th><th>2027년 12월 원아</th><th>근로지원금 전 연 손익</th><th>근로지원금 총비용</th><th>근로지원금 후 연 손익</th>${roles.map((role) => `<th>${escapeHtml(role.role)}</th>`).join("")}<th>2027년 12월 말 현금</th></tr>`;
     const rows = withPlans.map(({ item, plan }) => {
       const off = Budget.clone(plan);
       off.incentive.enabled = false;

@@ -19,7 +19,7 @@
     return { schemaVersion: SCHEMA_VERSION, defaultsUpdated: BUDGET_2027.updated, activeId: scenarios[0].id, scenarios };
   }
 
-  // v1 → v2: 교사 충원 규칙(hiring)과 성과금 이름(bonus.label)이 생겼다. 예전 시나리오는 결과가 바뀌지 않도록 충원 규칙을 꺼 둔다.
+  // v1 → v2: 교사 충원 규칙(hiring)과 원아 연동 인상 이름(bonus.label)이 생겼다. 예전 시나리오는 결과가 바뀌지 않도록 충원 규칙을 꺼 둔다.
   function migrate(parsed) {
     if (parsed.schemaVersion === 1) {
       for (const item of parsed.scenarios) {
@@ -40,13 +40,13 @@
       }
       parsed.schemaVersion = 3;
     }
-    // v3 → v4: 흑자 연동 성과금(incentive)이 생겼다. 예전 시나리오는 꺼 둔다.
+    // v3 → v4: 근로지원금(incentive, 흑자가 날 때만)이 생겼다. 예전 시나리오는 꺼 둔다.
     if (parsed.schemaVersion === 3) {
       const defaults = BUDGET_2027.basePlan();
       for (const item of parsed.scenarios) item.plan.incentive = item.plan.incentive || { ...defaults.incentive, enabled: false };
       parsed.schemaVersion = 4;
     }
-    // v4 → v5: 충원 규칙이 원아 합계 기준에서 반별 교사 대 아동 비율로 바뀌었고, 성과금이 근무시간 비례 배분(대상 직무·8시간 환산 상한)으로 바뀌었다.
+    // v4 → v5: 충원 규칙이 원아 합계 기준에서 반별 교사 대 아동 비율로 바뀌었고, 근로지원금이 근무시간 비례 배분(대상 직무·8시간 환산 상한)으로 바뀌었다.
     if (parsed.schemaVersion === 4) {
       const defaults = BUDGET_2027.basePlan();
       for (const item of parsed.scenarios) {
@@ -177,7 +177,7 @@
       <p class="muted">시간외수당은 급여 계산과 같은 규칙(<code>(기본급+근속) ÷ 기준시간 × 1.5 × 시간</code>, 10원 단위 올림)입니다. 명절·들살이·생일수당은 연 금액을 적으면 12로 나눠 매달 반영합니다. 시작·종료월로 중간 입사·퇴사를 표시합니다.</p>
       <ul class="muted budget-notes">
         <li><strong>근속수당</strong>: 2027년부터 근속수당 수정표를 씁니다. 8년까지 1년마다 1만원(0년 2만 → 8년 10만), 9년부터 1년마다 5천원, 18년 이상 15만원(상한)이고, 근로지원금(대표교사·정교사A 각 4만원)은 이 표에 흡수했습니다. 2027년 대표교사 11.5만원, 정교사A 12만원, 정교사B 3만원입니다. 경력은 일반 어린이집 50%, 공동육아 100%를 인정해 다른 곳 경력도 합칩니다.</li>
-        <li><strong>근로지원금</strong>은 이제 흑자가 날 때만 주는 성과금입니다(5번 탭 "근로지원금(흑자 연동 성과금)"). 표의 근로지원금 칸은 0원으로 둡니다.</li>
+        <li><strong>근로지원금</strong>은 이제 흑자가 날 때만 주는 돈입니다(5번 탭 "근로지원금"). 표의 근로지원금 칸은 0원으로 둡니다.</li>
         <li><strong>국가 처우개선비</strong>(2026년 유아반 담임 월 38만원, 영아반 28만원)는 교사에게 직접 입금되어 이 예산에 없습니다. 영아반 담임에게 차액(월 10만원)을 보전하기로 하면 그 교사의 <em>기타수당</em> 칸에 적습니다.</li>
       </ul>
       <div class="table-wrap"><table class="budget-table"><tr><th>역할</th><th>구분</th><th>월 기준시간</th><th>기본급</th><th>근속</th><th>직책급</th><th>근로지원금</th><th>기타수당</th><th>시간외(시간)</th><th>시간외수당</th><th>월 급여</th><th>명절(연)</th><th>들살이(연)</th><th>생일(연)</th><th>퇴직적립</th><th>시작월</th><th>종료월</th><th></th></tr>${rows}</table></div></div>
@@ -221,7 +221,7 @@
       <p class="muted">시작 현금 기본값은 2026년 10월 말 사협·어린이집 보통예금 합계입니다. 2026년 12월 말 잔액이 나오면 바꿉니다.</p></div>
       <div class="card"><h2>출자금 반환·신규 출자금</h2><p class="muted">졸업가구 출자금 반환 기본값(2027년 6월 2,100만원)은 확정 전 중간값입니다. 반환 예정액과 분할 일정이 정해지면 바꿉니다.</p>
       <div class="table-wrap"><table class="budget-table">${monthHeader()}${monthRow("출자금 반환", "cash.capitalRefunds")}${monthRow("신규 출자금", "cash.newCapital")}</table></div></div>
-      <div class="card settings-card budget-settings"><h2>원아 연동 인상·성과금(협상안)</h2>
+      <div class="card settings-card budget-settings"><h2>원아 연동 인상(협상안, 기본은 꺼짐)</h2>
       <label class="inline-check">${checkbox("bonus.enabled", "원아 연동 인상 반영")} 비용에 반영</label>
       <label>결과표 이름${textInput("bonus.label", "결과표 이름")}</label>
       <label>적용 시작월${numberInput("bonus.fromMonth", { min: 1, label: "적용 시작월" })}</label>
@@ -229,18 +229,18 @@
       <label>초과 1명당 1인 월 금액${numberInput("bonus.perChild", { label: "1명당 금액" })}</label>
       <label>상한(초과 인원)${numberInput("bonus.maxSteps", { label: "상한" })}</label>
       <label>대상 인원${numberInput("bonus.recipients", { label: "대상 인원" })}</label>
-      <label>사업주 부담률(소수)${numberInput("bonus.employerRate", { step: 0.01, label: "사업주 부담률" })}</label>
-      <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 사업주 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 근로지원금 +2만원"은 기준 14·금액 20,000·상한 1·대상 3입니다.</p></div>
-      <div class="card settings-card budget-settings"><h2>근로지원금(흑자 연동 성과금, 연 1회 정산)</h2>
-      <label class="inline-check">${checkbox("incentive.enabled", "흑자 연동 성과금 반영")} 비용에 반영</label>
+      <label>회사 부담률(4대보험·퇴직금, 소수)${numberInput("bonus.employerRate", { step: 0.01, label: "회사 부담률" })}</label>
+      <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 회사 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 월 2만원 인상"은 기준 14·금액 20,000·상한 1·대상 3입니다.</p></div>
+      <div class="card settings-card budget-settings"><h2>근로지원금(흑자가 날 때만, 연 1회 정산)</h2>
+      <label class="inline-check">${checkbox("incentive.enabled", "근로지원금 반영")} 비용에 반영</label>
       <label>결과표 이름${textInput("incentive.label", "결과표 이름")}</label>
-      <label>적용 시작월${numberInput("incentive.fromMonth", { min: 1, label: "성과금 적용 시작월" })}</label>
+      <label>적용 시작월${numberInput("incentive.fromMonth", { min: 1, label: "근로지원금 적용 시작월" })}</label>
       <label>정산월(쉼표로 구분)<input type="text" id="incentive-settle" value="${escapeHtml((plan().incentive.settleMonths || []).join(","))}"></label>
       <label>흑자 배분율(소수)${numberInput("incentive.share", { step: 0.05, label: "흑자 배분율" })}</label>
       <label>8시간 환산 1인 월 상한${numberInput("incentive.capPerFteMonthly", { label: "8시간 환산 1인 월 상한" })}</label>
-      <label>사업주 부담률(소수)${numberInput("incentive.employerRate", { step: 0.01, label: "성과금 사업주 부담률" })}</label>
+      <label>회사 부담률(4대보험·퇴직금, 소수)${numberInput("incentive.employerRate", { step: 0.01, label: "근로지원금 회사 부담률" })}</label>
       <fieldset class="inline-check"><legend>받는 사람</legend>${Object.entries(STAFF_KINDS).filter(([kind]) => kind !== "other").map(([kind, label]) => `<label class="inline-check"><input type="checkbox" data-incentive-kind="${kind}" ${(plan().incentive.kinds || []).includes(kind) ? "checked" : ""}> ${label}</label>`).join("")}</fieldset>
-      <p class="muted">정산월마다 직전 정산 다음 달부터의 손익 합계에서 대출원금 상환액을 뺀 흑자에 배분율을 곱해 그 달 비용으로 잡습니다. 사업주 부담을 포함한 금액이고, <code>8시간 환산 1인 월 상한 × 환산 인원 × 개월 수 × (1 + 사업주 부담률)</code>을 넘지 않습니다. 적자인 구간은 0원입니다. 받는 사람에게는 근무시간 비례(월 기준시간 ÷ 209)로 나눕니다. 정산별 1인 금액은 6번 탭 아래에 나옵니다.</p></div>`;
+      <p class="muted">정산월마다 직전 정산 다음 달부터의 손익 합계에서 대출원금 상환액을 뺀 흑자에 배분율을 곱한 금액을 그 달 비용(근로지원금 총비용)으로 잡습니다. 총비용은 교사에게 주는 근로지원금에 회사가 함께 내는 4대보험·퇴직금(근로지원금의 19%)을 더한 돈입니다. 흑자의 30%가 이 총비용입니다. 총비용은 <code>8시간 환산 1인 월 상한 × 환산 인원 × 개월 수 × (1 + 회사 부담률)</code>을 넘지 않습니다. 적자인 구간은 0원입니다. 받는 사람에게는 근무시간 비례(월 기준시간 ÷ 209)로 나눕니다. 정산별 1인 금액은 6번 탭 아래에 나옵니다.</p></div>`;
   }
 
   function renderEditors() {
@@ -277,7 +277,7 @@
       </table></div></div>${renderPayouts(result)}`;
   }
 
-  // 근로지원금(흑자 연동 성과금) 정산별 1인 금액(사업주 부담 제외).
+  // 근로지원금 정산별 1인 금액(회사 부담 제외).
   function renderPayouts(result) {
     const periods = result.incentivePayouts || [];
     if (!periods.length) return "";
@@ -286,8 +286,8 @@
     const amountOf = (period, id) => (period.payees.find((item) => item.id === id) || { amount: 0 }).amount;
     const rows = periods.map((period) => `<tr><th scope="row">${plan().year}년 ${period.fromMonth}~${period.settleMonth}월</th><td class="money">${fmt(period.surplus)}</td><td class="money">${fmt(period.pool)}</td>${people.map((person) => `<td class="money">${fmt(amountOf(period, person.id))}</td>`).join("")}</tr>`).join("");
     const totals = `<tr class="calculated-cell"><th scope="row">연 합계</th><td></td><td class="money">${fmt(periods.reduce((total, period) => total + period.pool, 0))}</td>${people.map((person) => `<td class="money">${fmt(periods.reduce((total, period) => total + amountOf(period, person.id), 0))}</td>`).join("")}</tr>`;
-    return `<div class="card"><h2>근로지원금(흑자 연동 성과금) 배분</h2><p class="muted">흑자는 구간 손익에서 대출원금 상환액을 뺀 금액입니다. 적립액은 사업주 부담을 포함하고, 1인 금액은 근무시간 비례로 나눈 지급액(사업주 부담 제외)입니다.</p>
-      <div class="table-wrap"><table class="budget-table"><tr><th>정산 구간</th><th>흑자</th><th>적립액</th>${people.map((person) => `<th>${escapeHtml(person.role)}</th>`).join("")}</tr>${rows}${totals}</table></div></div>`;
+    return `<div class="card"><h2>근로지원금 배분</h2><p class="muted">흑자는 구간 손익에서 대출원금 상환액을 뺀 금액입니다. 총비용은 교사에게 주는 근로지원금에 회사가 함께 내는 4대보험·퇴직금(근로지원금의 19%)을 더한 돈입니다. 흑자의 30%가 이 총비용입니다. 1인 금액은 교사가 받는 돈(근무시간 비례)입니다.</p>
+      <div class="table-wrap"><table class="budget-table"><tr><th>정산 구간</th><th>흑자</th><th>총비용</th>${people.map((person) => `<th>${escapeHtml(person.role)}</th>`).join("")}</tr>${rows}${totals}</table></div></div>`;
   }
 
   function renderCompare() {
@@ -321,7 +321,7 @@
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${Budget.monthName(current, result.firstNegativeMonth - 1)}부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
-    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(처우 동결, 근로지원금을 근속수당에 합침, 근로지원금은 연 1회 정산하는 흑자 연동 성과금으로 정교사·보조교사에게 근무시간 비례 배분, 충원은 반별 교사 대 아동 비율, 원아 예시 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(처우 동결, 근로지원금을 근속수당에 합침, 근로지원금은 흑자가 날 때만 연 1회 주는 돈으로 정교사·보조교사에게 근무시간 비례 배분, 충원은 반별 교사 대 아동 비율, 원아 예시 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "경고"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;

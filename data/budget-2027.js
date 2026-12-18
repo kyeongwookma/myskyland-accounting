@@ -10,10 +10,10 @@
   // 2024년생 신입 2명이 2월에 한 달 먼저 등원해 2월 17명. 2020년생은 2월 졸업, 2021년생 1가구는 탈퇴 예정으로 3월 10명.
   // 3월부터 유아 5명(2021년생 2·2023년생 3), 영아 5명(2024년생 5, 모두 만2세). 반 연령은 출생연도·학년도(3월~2월) 기준이다.
   // 정교사 처우는 동결이다(2026-12-18 결정): 기본급만 2027년 최저임금에 맞추고, 근로지원금(대표교사·정교사A 4만원)은 없애고 근속수당 수정표(2026-12-18)에 흡수한다.
-  // 근로지원금이라는 이름은 흑자가 날 때만 주는 성과금으로 쓴다(정교사와 보조교사, 근무시간 비례).
+  // 근로지원금은 이제 흑자가 날 때만 주는 돈이다(정교사와 보조교사, 근무시간 비례).
   // 직원은 실명 대신 역할로만 적는다. 기존 누리보조(5시간)는 2027-01부터 육아휴직이라 급여·보험·퇴직적립을 0으로 두어 행에서 뺐고, 현 보조교사가 5시간 누리보조 역할을 맡는다(직원 6명).
   // 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-18(근속수당 수정표)";
+  const UPDATED = "2026-12-18(근로지원금 명칭 정리)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -71,7 +71,7 @@
         { name: "보조교사 인건비 지원(확인 필요)", months: every(1202830) }
       ],
       // 근속수당 수정표(2026-12-18 `근속수당 수정.png`): 0~8년은 1년마다 1만원(2만 → 10만), 9년부터 1년마다 5천원(10.5만 → 14년 13만), 18년 이상 15만원(상한, 2026-12-18 추가 결정).
-      // 2027년 근속 연수: 대표교사 11년(11.5만), 정교사A 12년(12만), 정교사B 1년(3만). 근로지원금 이름은 흑자 연동 성과금(아래 incentive)으로 쓴다.
+      // 2027년 근속 연수: 대표교사 11년(11.5만), 정교사A 12년(12만), 정교사B 1년(3만). 근로지원금은 아래 incentive(흑자가 날 때만)로 계산한다.
       staff: [
         teacher({ id: "director", role: "대표교사(원장 겸임)", kind: "director", seniorityPay: 115000, positionPay: 200000, outingAllowance: 300000 }),
         teacher({ id: "teacher-a", role: "정교사A", seniorityPay: 120000 }),
@@ -110,10 +110,10 @@
         { name: "모락산아이들 기부금", group: "operation", months: every(30000) },
         { name: "예비비", group: "operation", months: every(0) }
       ],
-      bonus: { enabled: false, label: "원아 연동 성과금", fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
-      // 근로지원금(흑자 연동 성과금, 연 1회 정산): 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 일정 비율을 정교사(대표교사 포함)와 보조교사에게 근무시간 비례로 나눈다.
-      // 12월에 적립하고 2028년 3월 급여로 지급한다고 본다.
-      incentive: { enabled: true, label: "근로지원금(흑자 연동 성과금)", fromMonth: 3, settleMonths: [12], share: 0.3, capPerFteMonthly: 100000, kinds: ["director", "teacher", "assistant"], weightByHours: true, employerRate: 0.19 },
+      bonus: { enabled: false, label: "원아 연동 인상", fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
+      // 근로지원금(흑자가 날 때만, 연 1회 정산): 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 일정 비율을 정교사(대표교사 포함)와 보조교사에게 근무시간 비례로 나눈다.
+      // 12월에 금액을 확정해 비용으로 잡고 2028년 3월 급여로 준다고 본다. 금액은 회사 4대보험·퇴직금 부담(19%)을 포함한 총비용이다.
+      incentive: { enabled: true, label: "근로지원금", fromMonth: 3, settleMonths: [12], share: 0.3, capPerFteMonthly: 100000, kinds: ["director", "teacher", "assistant"], weightByHours: true, employerRate: 0.19 },
       cash: {
         startingCash: 32996064,
         loanPrincipal: 420000,
@@ -152,7 +152,7 @@
     retiredIds: RETIRED_IDS,
     basePlan,
     scenarios: () => [
-      { id: "base-2027", name: "동결 + 근로지원금 성과금(2027년 3월 10명)", plan: basePlan() },
+      { id: "base-2027", name: "동결 + 근로지원금(2027년 3월 10명)", plan: basePlan() },
       { id: "stay-2027", name: "탈퇴 예정 1가구가 남으면(2027년 3월 11명)", plan: stayPlan() },
       { id: "infant2-2027", name: "영아 만2 +2(2027년 3월부터 12명, 만2반 7명)", plan: withChildren({ infant2: 2 }) },
       { id: "infant1-2027", name: "영아 만1반 3명 신설(2027년 3월부터 13명)", plan: withChildren({ infant1: 3 }) },

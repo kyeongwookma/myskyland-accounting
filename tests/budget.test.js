@@ -35,7 +35,7 @@ const fewerResult = Budget.calculate(fewerInfants);
 assert.equal(fewerResult.months[2].revenue.find((line) => line.key === "infantIncentive").amount, 0, "만2반 3명은 기준 미달");
 assert.equal(fewerResult.profit, -56157474, "영아 2명이 빠지면 인센티브까지 사라진다");
 
-// 탈퇴 예정 가구가 남으면 3월부터 누리 1명분(월 962,310원 × 10개월)만큼 좋아진다(성과금이 붙지 않는 적자 구간).
+// 탈퇴 예정 가구가 남으면 3월부터 누리 1명분(월 962,310원 × 10개월)만큼 좋아진다(근로지원금이 붙지 않는 적자 구간).
 assert.equal(Budget.calculate(scenarioPlan("stay-2027")).profit - result.profit, 962310 * 10);
 
 // 보조교사 인건비 지원이 빠지면 적자가 그만큼(월 1,202,830원 × 12) 커진다.
@@ -81,7 +81,7 @@ assert.equal(Budget.calculateMonth(withChildren(withBonus(Defaults.basePlan()), 
 assert.equal(Budget.calculateMonth(withBonus(Defaults.basePlan()), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 없음");
 assert.equal(Budget.calculateMonth(base, 2).cost.find((line) => line.key === "bonus").amount, 0, "기본안은 원아 연동 인상 없음");
 
-// 근로지원금(흑자 연동 성과금): 연 1회, 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함)를 12월에 적립한다.
+// 근로지원금(흑자가 날 때만): 연 1회, 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 30%(회사 4대보험·퇴직금 부담 포함 총비용)를 12월 비용으로 잡는다.
 // 정교사 3명(209시간)과 누리보조(131시간)에게 근무시간 비례로 나누고, 8시간 환산 1인 월 10만원 × 10개월을 넘지 않는다. 연 적자면 0.
 const FTE = 3 + 131 / 209;
 const incentiveTotal = (outcome) => outcome.months.reduce((total, month) => total + month.cost.find((line) => line.key === "incentive").amount, 0);
@@ -92,14 +92,14 @@ const expectedPool = (plan) => {
   const surplus = span.reduce((total, item) => total + item.profit, 0) - 420000 * span.length;
   return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * FTE * span.length * 1.19)) : 0;
 };
-assert.equal(incentiveTotal(result), 0, "10명이면 적자라 성과금 없음");
+assert.equal(incentiveTotal(result), 0, "10명이면 적자라 근로지원금 없음");
 assert.deepEqual(result.incentivePayouts.map((period) => [period.fromMonth, period.settleMonth, period.pool]), [[3, 12, 0]], "3~12월을 12월에 한 번 정산");
 
 const infantClass = scenarioPlan("infant1-2027");
 const pool = expectedPool(infantClass);
 const infantResult = Budget.calculate(infantClass);
 assert.ok(pool > 0, "만1반 3명이 생기면 연 흑자");
-assert.equal(infantResult.months[11].cost.find((line) => line.key === "incentive").amount, pool, "12월에 연 흑자의 30%를 적립");
+assert.equal(infantResult.months[11].cost.find((line) => line.key === "incentive").amount, pool, "12월에 연 흑자의 30%를 비용으로");
 assert.equal(incentiveTotal(infantResult), pool, "12월 외에는 0");
 const payees = infantResult.incentivePayouts[0].payees;
 const pay = (id) => payees.find((item) => item.id === id).amount;
