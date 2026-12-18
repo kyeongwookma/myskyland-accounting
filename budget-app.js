@@ -231,7 +231,7 @@
       <label>대상 인원${numberInput("bonus.recipients", { label: "대상 인원" })}</label>
       <label>사업주 부담률(소수)${numberInput("bonus.employerRate", { step: 0.01, label: "사업주 부담률" })}</label>
       <p class="muted">원아가 기준 인원을 넘은 달에 <code>초과 인원(상한까지) × 1명당 금액 × 대상 인원 × (1 + 사업주 부담률)</code>을 비용으로 잡습니다. 예: "15명 이상인 달부터 정교사 3명 근로지원금 +2만원"은 기준 14·금액 20,000·상한 1·대상 3입니다.</p></div>
-      <div class="card settings-card budget-settings"><h2>근로지원금(흑자 연동 성과금, 반기 정산)</h2>
+      <div class="card settings-card budget-settings"><h2>근로지원금(흑자 연동 성과금, 연 1회 정산)</h2>
       <label class="inline-check">${checkbox("incentive.enabled", "흑자 연동 성과금 반영")} 비용에 반영</label>
       <label>결과표 이름${textInput("incentive.label", "결과표 이름")}</label>
       <label>적용 시작월${numberInput("incentive.fromMonth", { min: 1, label: "성과금 적용 시작월" })}</label>
@@ -321,7 +321,7 @@
     $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${Budget.monthName(current, result.firstNegativeMonth - 1)}부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
-    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(처우 동결, 근로지원금을 근속수당에 합침, 근로지원금은 흑자 연동 성과금으로 정교사·보조교사에게 근무시간 비례 배분, 충원은 반별 교사 대 아동 비율, 원아 예시 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
+    if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(처우 동결, 근로지원금을 근속수당에 합침, 근로지원금은 연 1회 정산하는 흑자 연동 성과금으로 정교사·보조교사에게 근무시간 비례 배분, 충원은 반별 교사 대 아동 비율, 원아 예시 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });
     $("#budget-issues").innerHTML = issues.length
       ? issues.map((issue) => `<div class="review-item ${issue.level === "error" ? "error" : ""}"><strong>${issue.level === "error" ? "오류" : "경고"}</strong> ${escapeHtml(issue.message)}</div>`).join("")
       : `<div class="review-item ok"><strong>확인</strong> 입력 오류와 현금 부족이 없습니다.</div>`;

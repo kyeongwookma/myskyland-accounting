@@ -13,7 +13,7 @@
   // 근로지원금이라는 이름은 흑자가 날 때만 주는 성과금으로 쓴다(정교사와 보조교사, 근무시간 비례).
   // 직원은 실명 대신 역할로만 적는다. 기존 누리보조(5시간)는 2027-01부터 육아휴직이라 급여·보험·퇴직적립을 0으로 두어 행에서 뺐고, 현 보조교사가 5시간 누리보조 역할을 맡는다(직원 6명).
   // 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-18(연도 표기)";
+  const UPDATED = "2026-12-18(연 1회 정산)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -111,8 +111,9 @@
         { name: "예비비", group: "operation", months: every(0) }
       ],
       bonus: { enabled: false, label: "원아 연동 성과금", fromMonth: 3, baseChildren: 14, perChild: 70000, maxSteps: 3, recipients: 3, employerRate: 0.19 },
-      // 근로지원금(흑자 연동 성과금, 반기 정산): 3~8월·9~12월 손익에서 대출원금을 뺀 흑자의 일정 비율을 정교사(대표교사 포함)와 보조교사에게 근무시간 비례로 나눈다.
-      incentive: { enabled: true, label: "근로지원금(흑자 연동 성과금)", fromMonth: 3, settleMonths: [8, 12], share: 0.3, capPerFteMonthly: 100000, kinds: ["director", "teacher", "assistant"], weightByHours: true, employerRate: 0.19 },
+      // 근로지원금(흑자 연동 성과금, 연 1회 정산): 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 일정 비율을 정교사(대표교사 포함)와 보조교사에게 근무시간 비례로 나눈다.
+      // 12월에 적립하고 2028년 3월 급여로 지급한다고 본다.
+      incentive: { enabled: true, label: "근로지원금(흑자 연동 성과금)", fromMonth: 3, settleMonths: [12], share: 0.3, capPerFteMonthly: 100000, kinds: ["director", "teacher", "assistant"], weightByHours: true, employerRate: 0.19 },
       cash: {
         startingCash: 32996064,
         loanPrincipal: 420000,

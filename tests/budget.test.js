@@ -81,36 +81,38 @@ assert.equal(Budget.calculateMonth(withChildren(withBonus(Defaults.basePlan()), 
 assert.equal(Budget.calculateMonth(withBonus(Defaults.basePlan()), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 없음");
 assert.equal(Budget.calculateMonth(base, 2).cost.find((line) => line.key === "bonus").amount, 0, "기본안은 원아 연동 인상 없음");
 
-// 근로지원금(흑자 연동 성과금): 3~8월·9~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함).
-// 정교사 3명(209시간)과 누리보조(131시간)에게 근무시간 비례로 나누고, 8시간 환산 1인 월 10만원을 넘지 않는다. 적자 구간은 0.
+// 근로지원금(흑자 연동 성과금): 연 1회, 2027년 3~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함)를 12월에 적립한다.
+// 정교사 3명(209시간)과 누리보조(131시간)에게 근무시간 비례로 나누고, 8시간 환산 1인 월 10만원 × 10개월을 넘지 않는다. 연 적자면 0.
 const FTE = 3 + 131 / 209;
-const incentiveLine = (outcome, month) => outcome.months[month].cost.find((line) => line.key === "incentive").amount;
-const expectedPools = (plan) => {
+const incentiveTotal = (outcome) => outcome.months.reduce((total, month) => total + month.cost.find((line) => line.key === "incentive").amount, 0);
+const expectedPool = (plan) => {
   const off = Budget.clone(plan);
   off.incentive.enabled = false;
-  const months = Budget.calculate(off).months;
-  return [[2, 7], [8, 11]].map(([from, to]) => {
-    const span = months.slice(from, to + 1);
-    const surplus = span.reduce((total, item) => total + item.profit, 0) - 420000 * span.length;
-    return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * FTE * span.length * 1.19)) : 0;
-  });
+  const span = Budget.calculate(off).months.slice(2);
+  const surplus = span.reduce((total, item) => total + item.profit, 0) - 420000 * span.length;
+  return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * FTE * span.length * 1.19)) : 0;
 };
-assert.deepEqual([7, 11].map((month) => incentiveLine(result, month)), [0, 0], "10명이면 적자라 성과금 없음");
-assert.deepEqual(result.incentivePayouts.map((period) => period.pool), [0, 0]);
+assert.equal(incentiveTotal(result), 0, "10명이면 적자라 성과금 없음");
+assert.deepEqual(result.incentivePayouts.map((period) => [period.fromMonth, period.settleMonth, period.pool]), [[3, 12, 0]], "3~12월을 12월에 한 번 정산");
 
 const infantClass = scenarioPlan("infant1-2027");
-const pools = expectedPools(infantClass);
+const pool = expectedPool(infantClass);
 const infantResult = Budget.calculate(infantClass);
-assert.ok(pools[0] > 0, "만1반 3명이 생기면 3~8월 흑자");
-assert.deepEqual([7, 11].map((month) => incentiveLine(infantResult, month)), pools, "8월·12월에 반기 흑자의 30%를 적립");
-const firstHalf = infantResult.incentivePayouts[0];
-const pay = (id) => firstHalf.payees.find((item) => item.id === id).amount;
-assert.equal(pay("teacher-a"), Math.round((pools[0] / 1.19) / FTE), "정교사 1명 몫");
-assert.equal(pay("assistant-2"), Math.round((pools[0] / 1.19) * (131 / 209) / FTE), "누리보조는 근무시간 비례");
-assert.ok(!firstHalf.payees.some((item) => item.id === "cook" || item.id === "extended"), "조리사·연장교사는 기본 대상이 아니다");
+assert.ok(pool > 0, "만1반 3명이 생기면 연 흑자");
+assert.equal(infantResult.months[11].cost.find((line) => line.key === "incentive").amount, pool, "12월에 연 흑자의 30%를 적립");
+assert.equal(incentiveTotal(infantResult), pool, "12월 외에는 0");
+const payees = infantResult.incentivePayouts[0].payees;
+const pay = (id) => payees.find((item) => item.id === id).amount;
+assert.equal(pay("teacher-a"), Math.round((pool / 1.19) / FTE), "정교사 1명 몫");
+assert.equal(pay("assistant-2"), Math.round((pool / 1.19) * (131 / 209) / FTE), "누리보조는 근무시간 비례");
+assert.ok(!payees.some((item) => item.id === "cook" || item.id === "extended"), "조리사·연장교사는 기본 대상이 아니다");
+
+// 6월부터 들어와 3~5월이 적자여도 연 합계로 따지므로 그 적자를 메운 뒤의 흑자만 나눈다.
+const june = scenarioPlan("infant5-june-2027");
+assert.equal(incentiveTotal(Budget.calculate(june)), expectedPool(june), "연 합계 흑자 기준");
 
 const big = withChildren(Defaults.basePlan(), { infant2: 2, infant1: 5, nuri3: 5 });
-assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(big), month)), [Math.round(100000 * FTE * 6 * 1.19), Math.round(100000 * FTE * 4 * 1.19)], "흑자가 커도 8시간 환산 1인 월 10만원 상한");
+assert.equal(incentiveTotal(Budget.calculate(big)), Math.round(100000 * FTE * 10 * 1.19), "흑자가 커도 8시간 환산 1인 월 10만원 × 10개월 상한");
 
 // 현금: 기본안은 6월 출자금 반환·대출원금이 쌓여 11월에 마이너스가 되고 검토 목록에 경고(입력 오류 아님)로 나온다.
 assert.equal(result.firstNegativeMonth, 11, "기본안 현금 마이너스 시작 월");

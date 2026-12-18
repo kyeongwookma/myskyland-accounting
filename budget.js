@@ -126,7 +126,7 @@
     const bonusStarted = month + 1 >= (Number(bonus.fromMonth) || 1);
     const bonusSteps = bonus.enabled && bonusStarted ? Math.min(won(bonus.maxSteps), Math.max(0, counts.total - won(bonus.baseChildren))) : 0;
     addCost("bonus", bonus.label || "원아 연동 성과금", "personnel", bonusSteps * won(bonus.perChild) * won(bonus.recipients) * (1 + (Number(bonus.employerRate) || 0)));
-    // 흑자 연동 성과금은 정산월에 calculate()가 채운다(반기 손익을 알아야 하므로).
+    // 흑자 연동 성과금은 정산월에 calculate()가 채운다(정산 구간 손익을 알아야 하므로).
     addCost("incentive", (plan.incentive && plan.incentive.label) || "흑자 연동 성과금", "personnel", 0);
     addCost("meals", "급간식비", "operation", won(plan.meal.costPerMeal) * (Number(plan.meal.days) || 0) * (counts.total + activeStaff.length));
     addCost("specialActivity", "특별활동비(필요경비 지출)", "operation", plan.specialActivityFollowsSubsidy ? requiredCostSubsidy : 0);
