@@ -46,10 +46,10 @@
     $("#example-table").innerHTML = head + rows;
   }
 
-  // 근속수당 표(근속 연수 → 월 금액). 기존 표는 구간제(근로지원금 별도), 수정표(2026-12-18)는 8년까지 1년마다 1만원, 이후 5천원, 14년 이상 13만원.
+  // 근속수당 표(근속 연수 → 월 금액). 기존 표는 구간제(근로지원금 별도). 수정표(2026-12-18)는 8년까지 1년마다 1만원, 9년부터 5천원씩, 18년 이상 15만원.
   const OLD_TABLE = (years) => (years >= 14 ? 100000 : years >= 9 ? 75000 : years >= 4 ? 50000 : 20000);
-  const NEW_TABLE = (years) => (years >= 14 ? 130000 : years <= 8 ? 20000 + years * 10000 : 100000 + (years - 8) * 5000);
-  const NEW_CAP = 130000;
+  const NEW_CAP = 150000;
+  const NEW_TABLE = (years) => Math.min(NEW_CAP, years <= 8 ? 20000 + years * 10000 : 100000 + (years - 8) * 5000);
   const TABLES = [
     { key: "old", label: "기존(근로지원금 별도)", short: "기존 + 근로지원금", amount: OLD_TABLE },
     { key: "new", label: "수정표(근로지원금 흡수)", short: "수정표", amount: NEW_TABLE }
@@ -60,7 +60,7 @@
     { id: "teacher-a", role: "정교사A", years2027: 12, workSupport: 40000 },
     { id: "teacher-b", role: "정교사B", years2027: 1, workSupport: 0 }
   ];
-  const YEARS = [2026, 2027, 2028, 2029, 2030, 2031];
+  const YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034];
   const yearsIn = (teacher, year) => Math.max(0, teacher.years2027 + (year - 2027));
   // 2026년은 기존 표 + 근로지원금(실제 지급액). 2027년부터 기존을 유지하면 표대로 오르고 근로지원금 4만원은 그대로, 수정표면 근로지원금 없이 표 금액.
   const projected = (table, teacher, year) => (year <= 2026 || table.key === "old"
@@ -68,8 +68,8 @@
     : NEW_TABLE(yearsIn(teacher, year)));
 
   function renderTenure() {
-    const marks = Array.from({ length: 15 }, (_, index) => index);
-    $("#tenure-table").innerHTML = `<tr><th>근속 연수</th>${marks.map((years) => `<th>${years}년${years === 14 ? " 이상" : ""}</th>`).join("")}</tr>`
+    const marks = Array.from({ length: 19 }, (_, index) => index);
+    $("#tenure-table").innerHTML = `<tr><th>근속 연수</th>${marks.map((years) => `<th>${years}년${years === marks.length - 1 ? " 이상" : ""}</th>`).join("")}</tr>`
       + TABLES.map((table) => `<tr><th scope="row">${escapeHtml(table.label)}</th>${marks.map((years) => `<td class="money">${man(table.amount(years))}</td>`).join("")}</tr>`).join("");
 
     const head = `<tr><th>정교사</th><th>표</th>${YEARS.map((year) => `<th>${year}년</th>`).join("")}<th>상한 도달</th></tr>`;
@@ -96,7 +96,7 @@
       return Budget.calculate(plan).profit;
     };
     const extraCost = (table, year) => profitWith(table, 2026) - profitWith(table, year);
-    const years = [2027, 2028, 2029, 2030, 2031];
+    const years = [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034];
     $("#tenure-cost").textContent = `2026년 방식(기존 표 + 근로지원금)보다 1년에 더 드는 돈(정교사 3명, 시간외·퇴직적립·안식월 대체 포함, 4대보험 제외): `
       + years.map((year) => `${year}년 수정표 ${fmt(extraCost(TABLES[1], year))}원(기존 ${fmt(extraCost(TABLES[0], year))}원)`).join(", ") + ".";
   }
