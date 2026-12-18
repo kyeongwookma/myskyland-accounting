@@ -7,13 +7,13 @@ const Defaults = require("../data/budget-2027.js");
 const scenarioPlan = (id) => Defaults.scenarios().find((item) => item.id === id).plan;
 
 // 기대값은 2027년 예산 v5 엑셀 가정에 직원 6명(기존 누리보조 육아휴직, 현 보조교사가 누리보조 전환), 급식비지원 인당 7,400원,
-// 처우 동결(근로지원금 4만원을 근속수당에 합침, 시간외수당 기준도 함께 오름)을 반영해 계산한 결과다.
+// 처우 동결(근로지원금 4만원을 근속수당 수정표에 흡수: 대표교사 11.5만·정교사A 12만·정교사B 3만, 시간외수당 기준도 함께 오름)을 반영해 계산한 결과다.
 const base = Defaults.basePlan();
 const result = Budget.calculate(base);
 assert.equal(result.revenueTotal, 200139700, "기본안 연 수입");
-assert.equal(result.costTotal, 229391756, "기본안 연 지출");
-assert.equal(result.profit, -29252056, "기본안 연 손익");
-assert.deepEqual(result.months.map((month) => month.profit), [2927872, 4043872, -2601318, -3081318, -3901318, -4841628, -2601318, -2601318, -2601318, -3101318, -5001318, -5891628], "기본안 월별 손익");
+assert.equal(result.costTotal, 229609174, "기본안 연 지출");
+assert.equal(result.profit, -29469474, "기본안 연 손익");
+assert.deepEqual(result.months.map((month) => month.profit), [2911048, 4027048, -2618142, -3098142, -3918142, -4866217, -2618142, -2618142, -2618142, -3118142, -5018142, -5916217], "기본안 월별 손익");
 assert.deepEqual(result.months.map((month) => month.counts.total), [15, 17, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], "1월 15명, 2월 17명(2024년생 신입 2명 조기 등원), 3월부터 10명");
 assert.deepEqual(result.months.map((month) => month.counts.infant1), [3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "2024년생은 1~2월 만1세, 3월부터 만2세라 만1세가 없다");
 
@@ -33,7 +33,7 @@ const fewerInfants = Defaults.basePlan();
 fewerInfants.enrollment.infant2 = fewerInfants.enrollment.infant2.map((count, month) => (month >= 2 ? 3 : count));
 const fewerResult = Budget.calculate(fewerInfants);
 assert.equal(fewerResult.months[2].revenue.find((line) => line.key === "infantIncentive").amount, 0, "만2반 3명은 기준 미달");
-assert.equal(fewerResult.profit, -55940056, "영아 2명이 빠지면 인센티브까지 사라진다");
+assert.equal(fewerResult.profit, -56157474, "영아 2명이 빠지면 인센티브까지 사라진다");
 
 // 탈퇴 예정 가구가 남으면 3월부터 누리 1명분(월 962,310원 × 10개월)만큼 좋아진다(성과금이 붙지 않는 적자 구간).
 assert.equal(Budget.calculate(scenarioPlan("stay-2027")).profit - result.profit, 962310 * 10);
@@ -41,7 +41,7 @@ assert.equal(Budget.calculate(scenarioPlan("stay-2027")).profit - result.profit,
 // 보조교사 인건비 지원이 빠지면 적자가 그만큼(월 1,202,830원 × 12) 커진다.
 const noAssistantSubsidy = Defaults.basePlan();
 noAssistantSubsidy.fixedSubsidies.find((item) => item.name.startsWith("보조교사 인건비 지원")).months = Array(12).fill(0);
-assert.equal(Budget.calculate(noAssistantSubsidy).profit, -29252056 - 1202830 * 12);
+assert.equal(Budget.calculate(noAssistantSubsidy).profit, -29469474 - 1202830 * 12);
 
 // 영아반 인센티브 경계: 기준 인원 미만·정원 초과는 0, 기준 이상이면 결원 × 단가.
 assert.equal(Budget.infantIncentive(3, 7, 4, 256200), 0, "만2세 3명은 기준 미달");

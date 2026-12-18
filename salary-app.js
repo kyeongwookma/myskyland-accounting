@@ -46,54 +46,59 @@
     $("#example-table").innerHTML = head + rows;
   }
 
-  // 근속수당 표(근속 연수 → 월 금액). 기존 표는 구간제, 개편안은 해마다 오르고 15만원에서 멈춘다.
+  // 근속수당 표(근속 연수 → 월 금액). 기존 표는 구간제(근로지원금 별도), 수정표(2026-12-18)는 8년까지 1년마다 1만원, 이후 5천원, 14년 이상 13만원.
   const OLD_TABLE = (years) => (years >= 14 ? 100000 : years >= 9 ? 75000 : years >= 4 ? 50000 : 20000);
-  // 개편안: 근속 1년마다 1만원(0년 2만원), 13년 이상 15만원. 지금 교사는 2027년 동결 금액에서 해마다 3월에 1만원씩 올라 상한에서 멈춘다.
-  const NEW_TABLE = (years) => Math.min(150000, 20000 + years * 10000);
-  const STEP = 10000;
-  const CAP = 150000;
+  const NEW_TABLE = (years) => (years >= 14 ? 130000 : years <= 8 ? 20000 + years * 10000 : 100000 + (years - 8) * 5000);
+  const NEW_CAP = 130000;
   const TABLES = [
-    { key: "old", label: "기존(근로지원금 별도)", short: "기존", amount: OLD_TABLE },
-    { key: "new", label: "개편안: 1년마다 1만원, 13년 이상 15만원", short: "개편안", amount: NEW_TABLE }
+    { key: "old", label: "기존(근로지원금 별도)", short: "기존 + 근로지원금", amount: OLD_TABLE },
+    { key: "new", label: "수정표(근로지원금 흡수)", short: "수정표", amount: NEW_TABLE }
   ];
+  // 2027년 근속 연수(수정표의 "내년도" 표시): 대표교사 11년, 정교사A 12년, 정교사B 1년. 근로지원금은 2026년 지급액.
   const TEACHERS = [
     { id: "director", role: "대표교사", years2027: 11, workSupport: 40000 },
     { id: "teacher-a", role: "정교사A", years2027: 12, workSupport: 40000 },
-    { id: "teacher-b", role: "정교사B", years2027: 0, workSupport: 0 }
+    { id: "teacher-b", role: "정교사B", years2027: 1, workSupport: 0 }
   ];
-  const YEARS = [2027, 2028, 2029, 2030, 2031, 2032];
-  const frozen = (teacher) => OLD_TABLE(teacher.years2027) + teacher.workSupport;
-  const projected = (table, teacher, year) => {
-    if (year <= 2027) return frozen(teacher);
-    if (table.key === "old") return OLD_TABLE(teacher.years2027 + (year - 2027)) + teacher.workSupport;
-    return Math.min(CAP, frozen(teacher) + (year - 2027) * STEP);
-  };
+  const YEARS = [2026, 2027, 2028, 2029, 2030, 2031];
+  const yearsIn = (teacher, year) => Math.max(0, teacher.years2027 + (year - 2027));
+  // 2026년은 기존 표 + 근로지원금(실제 지급액). 2027년부터 기존을 유지하면 표대로 오르고 근로지원금 4만원은 그대로, 수정표면 근로지원금 없이 표 금액.
+  const projected = (table, teacher, year) => (year <= 2026 || table.key === "old"
+    ? OLD_TABLE(yearsIn(teacher, year)) + teacher.workSupport
+    : NEW_TABLE(yearsIn(teacher, year)));
 
   function renderTenure() {
-    const marks = [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15];
-    $("#tenure-table").innerHTML = `<tr><th>근속 연수</th>${marks.map((years) => `<th>${years}년</th>`).join("")}</tr>`
+    const marks = Array.from({ length: 15 }, (_, index) => index);
+    $("#tenure-table").innerHTML = `<tr><th>근속 연수</th>${marks.map((years) => `<th>${years}년${years === 14 ? " 이상" : ""}</th>`).join("")}</tr>`
       + TABLES.map((table) => `<tr><th scope="row">${escapeHtml(table.label)}</th>${marks.map((years) => `<td class="money">${man(table.amount(years))}</td>`).join("")}</tr>`).join("");
 
-    const head = `<tr><th>정교사</th><th>표</th>${YEARS.map((year) => `<th>${year}년</th>`).join("")}<th>15만원 도달</th></tr>`;
+    const head = `<tr><th>정교사</th><th>표</th>${YEARS.map((year) => `<th>${year}년</th>`).join("")}<th>상한 도달</th></tr>`;
     const rows = TEACHERS.map((teacher) => TABLES.map((table, index) => {
       const values = YEARS.map((year) => projected(table, teacher, year));
       let capYear = `상한 ${man(100000 + teacher.workSupport)}원`;
-      if (table.key !== "old") {
-        for (let year = 2027; year <= 2045; year += 1) if (projected(table, teacher, year) >= CAP) { capYear = `${year}년 3월`; break; }
+      if (table.key === "new") {
+        for (let year = 2027; year <= 2045; year += 1) if (projected(table, teacher, year) >= NEW_CAP) { capYear = `${year}년(${man(NEW_CAP)}원)`; break; }
       }
       return `<tr>${index === 0 ? `<th scope="row" rowspan="${TABLES.length}">${teacher.role}</th>` : ""}<td>${table.short}</td>${values.map((value) => `<td class="money">${man(value)}</td>`).join("")}<td>${capYear}</td></tr>`;
     }).join("")).join("");
     $("#tenure-forecast").innerHTML = head + rows;
 
-    // 2028~2031년 4년 동안 2027년 동결 금액 대비 추가로 드는 돈(월 차액 × 12 × 퇴직적립 1/12, 시간외 기준 상승분 포함, 4대보험 제외).
-    const extraCost = (table, year) => TEACHERS.reduce((sum, teacher) => {
-      const diff = projected(table, teacher, year) - frozen(teacher);
-      const overtime = Math.ceil(((diff / 209) * 1.5 * 5) / 10) * 10;
-      return sum + (diff + overtime) * 12 * (1 + 1 / 12);
-    }, 0);
-    const years = [2028, 2029, 2030, 2031];
-    $("#tenure-cost").textContent = `2027년 동결 금액보다 더 드는 돈(정교사 3명, 퇴직적립·시간외 포함, 4대보험 제외): `
-      + years.map((year) => `${year}년 개편안 ${fmt(extraCost(TABLES[1], year))}원(기존 ${fmt(extraCost(TABLES[0], year))}원)`).join(", ") + ".";
+    // 2026년 지급 방식(기존 표 + 근로지원금)을 2027년 예산 기본안에 넣었을 때보다 더 드는 돈. 예산 모델로 계산하므로 시간외·퇴직적립·안식월 대체가 함께 오른다.
+    const base = scenarios.find((item) => item.id === "base-2027").plan;
+    const profitWith = (table, year) => {
+      const plan = Budget.clone(base);
+      for (const teacher of TEACHERS) {
+        const staff = plan.staff.find((item) => item.id === teacher.id);
+        const oldWay = year <= 2026 || table.key === "old";
+        staff.seniorityPay = oldWay ? OLD_TABLE(yearsIn(teacher, year)) : NEW_TABLE(yearsIn(teacher, year));
+        staff.workSupportPay = oldWay ? teacher.workSupport : 0;
+      }
+      return Budget.calculate(plan).profit;
+    };
+    const extraCost = (table, year) => profitWith(table, 2026) - profitWith(table, year);
+    const years = [2027, 2028, 2029, 2030, 2031];
+    $("#tenure-cost").textContent = `2026년 방식(기존 표 + 근로지원금)보다 1년에 더 드는 돈(정교사 3명, 시간외·퇴직적립·안식월 대체 포함, 4대보험 제외): `
+      + years.map((year) => `${year}년 수정표 ${fmt(extraCost(TABLES[1], year))}원(기존 ${fmt(extraCost(TABLES[0], year))}원)`).join(", ") + ".";
   }
 
   function renderRaise() {
