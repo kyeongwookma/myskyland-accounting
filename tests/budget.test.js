@@ -6,15 +6,22 @@ const Defaults = require("../data/budget-2027.js");
 
 const scenarioPlan = (id) => Defaults.scenarios().find((item) => item.id === id).plan;
 
-// 기대값은 2027년 예산 v5 엑셀 가정에 직원 6명(기존 누리보조 육아휴직, 현 보조교사가 누리보조 전환)과 급식비지원 인당 7,400원을 반영해 계산한 결과다.
+// 기대값은 2027년 예산 v5 엑셀 가정에 직원 6명(기존 누리보조 육아휴직, 현 보조교사가 누리보조 전환), 급식비지원 인당 7,400원,
+// 처우 동결(근로지원금 4만원을 근속수당에 합침, 시간외수당 기준도 함께 오름)을 반영해 계산한 결과다.
 const base = Defaults.basePlan();
 const result = Budget.calculate(base);
 assert.equal(result.revenueTotal, 200139700, "기본안 연 수입");
-assert.equal(result.costTotal, 229353150, "기본안 연 지출");
-assert.equal(result.profit, -29213450, "기본안 연 손익");
-assert.deepEqual(result.months.map((month) => month.profit), [2930970, 4046970, -2598220, -3078220, -3898220, -4837815, -2598220, -2598220, -2598220, -3098220, -4998220, -5887815], "기본안 월별 손익");
+assert.equal(result.costTotal, 229391756, "기본안 연 지출");
+assert.equal(result.profit, -29252056, "기본안 연 손익");
+assert.deepEqual(result.months.map((month) => month.profit), [2927872, 4043872, -2601318, -3081318, -3901318, -4841628, -2601318, -2601318, -2601318, -3101318, -5001318, -5891628], "기본안 월별 손익");
 assert.deepEqual(result.months.map((month) => month.counts.total), [15, 17, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], "1월 15명, 2월 17명(2024년생 신입 2명 조기 등원), 3월부터 10명");
 assert.deepEqual(result.months.map((month) => month.counts.infant1), [3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "2024년생은 1~2월 만1세, 3월부터 만2세라 만1세가 없다");
+
+// 동결: 근로지원금은 0원이고 근속수당 11.5만원에 들어가 시간외수당 기준도 오른다.
+const director = base.staff.find((staff) => staff.id === "director");
+assert.equal(director.workSupportPay, 0);
+assert.equal(director.seniorityPay, 115000);
+assert.equal(Budget.overtimePay(director), 84510, "(224만 + 11.5만) ÷ 209 × 1.5 × 5시간, 10원 올림");
 
 // 2월 2024년생 5명은 2026학년도 만1세반 단가로 받는다.
 assert.equal(result.months[1].revenue.find((line) => line.key === "iSarang").amount, 6 * 411000 + 3 * 411000 + 3 * 414000 + 5 * 500000, "2월 아이사랑");
@@ -26,15 +33,15 @@ const fewerInfants = Defaults.basePlan();
 fewerInfants.enrollment.infant2 = fewerInfants.enrollment.infant2.map((count, month) => (month >= 2 ? 3 : count));
 const fewerResult = Budget.calculate(fewerInfants);
 assert.equal(fewerResult.months[2].revenue.find((line) => line.key === "infantIncentive").amount, 0, "만2반 3명은 기준 미달");
-assert.equal(fewerResult.profit, -55901450, "영아 2명이 빠지면 인센티브까지 사라진다");
+assert.equal(fewerResult.profit, -55940056, "영아 2명이 빠지면 인센티브까지 사라진다");
 
-// 탈퇴 예정 가구가 남으면 3월부터 누리 1명분(월 962,310원 × 10개월)만큼 좋아진다.
+// 탈퇴 예정 가구가 남으면 3월부터 누리 1명분(월 962,310원 × 10개월)만큼 좋아진다(성과금이 붙지 않는 적자 구간).
 assert.equal(Budget.calculate(scenarioPlan("stay-2027")).profit - result.profit, 962310 * 10);
 
 // 보조교사 인건비 지원이 빠지면 적자가 그만큼(월 1,202,830원 × 12) 커진다.
 const noAssistantSubsidy = Defaults.basePlan();
 noAssistantSubsidy.fixedSubsidies.find((item) => item.name.startsWith("보조교사 인건비 지원")).months = Array(12).fill(0);
-assert.equal(Budget.calculate(noAssistantSubsidy).profit, -29213450 - 1202830 * 12);
+assert.equal(Budget.calculate(noAssistantSubsidy).profit, -29252056 - 1202830 * 12);
 
 // 영아반 인센티브 경계: 기준 인원 미만·정원 초과는 0, 기준 이상이면 결원 × 단가.
 assert.equal(Budget.infantIncentive(3, 7, 4, 256200), 0, "만2세 3명은 기준 미달");
@@ -47,40 +54,37 @@ assert.equal(Budget.overtimePay({ baseSalary: 2240000, seniorityPay: 75000, mont
 assert.equal(Budget.overtimePay({ baseSalary: 1000000, monthlyHours: 0, overtimeHours: 5 }), 0, "기준시간 0이면 시간외 0");
 assert.equal(Budget.monthlyPay({ baseSalary: 2240000, seniorityPay: 20000, extraPay: 100000, monthlyHours: 209, overtimeHours: 5 }), 2240000 + 20000 + 100000 + 81110, "영아반 차액 같은 기타수당");
 
-// 교사 충원 규칙: 3월부터 원아가 15명 이상인 달에만 정교사 1명이 늘어난다. 1~2월은 15명 이상이어도 늘리지 않는다.
-const fifteen = Budget.calculate(withNuri(Defaults.basePlan(), 5));
-const fourteen = Budget.calculate(withNuri(Defaults.basePlan(), 4));
-assert.deepEqual(fifteen.months.map((month) => month.staffCount), [6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], "15명이면 3월부터 7명");
-assert.ok(fourteen.months.every((month) => month.staffCount === 6), "14명이면 충원 없음");
-assert.equal(fifteen.months[2].cost.find((line) => line.key === "staff-hired-teacher").amount, Budget.monthlyPay(base.hiring.staff), "충원 교사 급여");
+// 교사 충원 규칙: 반별 교사 대 아동 비율로 필요한 담임이 정교사 3명보다 많을 때만 늘린다.
+const withChildren = (plan, additions) => {
+  for (const [key, extra] of Object.entries(additions)) plan.enrollment[key] = plan.enrollment[key].map((count, month) => (month >= 2 ? count + extra : count));
+  return plan;
+};
+const staffCounts = (plan) => Budget.calculate(plan).months.map((month) => month.staffCount);
+assert.equal(Budget.requiredTeachers(base, result.months[2].counts), 2, "3월 유아 5·만2 5는 담임 2명");
+assert.deepEqual(staffCounts(withChildren(Defaults.basePlan(), { infant2: 2, infant1: 5 })), Array(12).fill(6), "만2 7·만1 5·유아 5(17명)는 담임 3명이라 충원 없음");
+assert.deepEqual(staffCounts(withChildren(Defaults.basePlan(), { nuri3: 11 })), Array(12).fill(6), "유아 16명은 2반 + 만2 1반 = 3명");
+const fourClasses = withChildren(Defaults.basePlan(), { nuri3: 11, infant1: 1 });
+assert.deepEqual(staffCounts(fourClasses), [6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], "담임 4명이 필요하면 3월부터 1명 충원(1~2월은 적용 안 함)");
+assert.equal(Budget.calculateMonth(fourClasses, 2).cost.find((line) => line.key === "staff-hired-teacher").amount, Budget.monthlyPay(base.hiring.staff), "충원 교사 급여");
+fourClasses.hiring.extraCost = 20000;
+assert.equal(Budget.calculate(fourClasses).months.reduce((total, month) => total + month.cost.find((line) => line.key === "hiringExtra").amount, 0), 200000, "충원한 달에만 추가비용");
 
-// 손익분기: 누리 만3세를 3월부터 더할 때 처음 흑자가 되는 인원.
-// 14명이면 충원 없이 흑자이고, 15명부터 정교사를 충원하면 16명이 되어야 다시 흑자다.
-const noHirePlan = Defaults.basePlan();
-noHirePlan.hiring.enabled = false;
-assert.deepEqual(Budget.breakEven(noHirePlan), { extra: 4, children: 14 }, "충원 없이 손익분기 14명");
-assert.deepEqual(Budget.breakEven(base), { extra: 4, children: 14 }, "충원 전 14명에서 흑자");
-assert.deepEqual(Budget.breakEven(base, "nuri3", 2, 40, 15), { extra: 6, children: 16 }, "충원 기준 이상에서는 16명");
-assert.ok(fourteen.profit >= 0 && Budget.calculate(withNuri(Defaults.basePlan(), 3)).profit < 0, "14명 흑자, 13명 적자");
+// 손익분기: 누리 만3세를 3월부터 더할 때 처음 흑자가 되는 인원(유아 15명까지는 1반이라 충원 없음).
+assert.deepEqual(Budget.breakEven(base), { extra: 4, children: 14 }, "손익분기 14명");
+assert.ok(Budget.calculate(withChildren(Defaults.basePlan(), { nuri3: 3 })).profit < 0, "13명은 적자");
 
-// 교사회 요구의 업무추진비 증액은 충원한 달에만 붙는다(10명이면 0원, 3월부터 15명이면 3~12월 월 2만원).
-const extraCost = (plan) => Budget.calculate(plan).months.reduce((total, month) => total + month.cost.find((line) => line.key === "hiringExtra").amount, 0);
-assert.equal(extraCost(scenarioPlan("teacher-2027")), 0, "충원이 없으면 업무추진비 증액 없음");
-assert.equal(extraCost(withNuri(scenarioPlan("teacher-2027"), 5)), 200000, "3월부터 충원하면 연 20만원");
-assert.ok(fifteen.profit < 0 && Budget.calculate(withNuri(Defaults.basePlan(), 6)).profit >= 0, "충원하면 15명 적자, 16명 흑자");
-
-// 원아 연동 인상·성과금은 기준 인원 초과분만, 상한까지만 적립한다.
+// 원아 연동 인상은 기준 인원 초과분만, 상한까지만 적립한다.
 const withBonus = (plan) => { plan.bonus.enabled = true; return plan; };
-const bonusPlan = withNuri(withBonus(Defaults.basePlan()), 9); // 3월부터 19명
-const bonusMonth = Budget.calculateMonth(bonusPlan, 2).cost.find((line) => line.key === "bonus").amount;
+const bonusMonth = Budget.calculateMonth(withChildren(withBonus(Defaults.basePlan()), { nuri3: 9 }), 2).cost.find((line) => line.key === "bonus").amount;
 assert.equal(bonusMonth, Math.round(3 * 70000 * 3 * 1.19), "19명은 상한 3명분");
-const overCap = Budget.calculateMonth(withNuri(withBonus(Defaults.basePlan()), 12), 2).cost.find((line) => line.key === "bonus").amount;
-assert.equal(overCap, bonusMonth, "상한을 넘는 원아는 성과금을 늘리지 않는다");
-assert.equal(Budget.calculateMonth(withBonus(Defaults.basePlan()), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 성과금 없음");
+assert.equal(Budget.calculateMonth(withChildren(withBonus(Defaults.basePlan()), { nuri3: 12 }), 2).cost.find((line) => line.key === "bonus").amount, bonusMonth, "상한을 넘는 원아는 인상을 늘리지 않는다");
+assert.equal(Budget.calculateMonth(withBonus(Defaults.basePlan()), 1).cost.find((line) => line.key === "bonus").amount, 0, "적용 시작월(3월) 전에는 2월 17명이어도 없음");
 assert.equal(Budget.calculateMonth(base, 2).cost.find((line) => line.key === "bonus").amount, 0, "기본안은 원아 연동 인상 없음");
 
-// 흑자 연동 성과금: 3~8월·9~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함), 1인 월 10만원 상한, 적자 구간은 0.
-const incentiveLine = (result, month) => result.months[month].cost.find((line) => line.key === "incentive").amount;
+// 근로지원금(흑자 연동 성과금): 3~8월·9~12월 손익에서 대출원금을 뺀 흑자의 30%(사업주 부담 포함).
+// 정교사 3명(209시간)과 누리보조(131시간)에게 근무시간 비례로 나누고, 8시간 환산 1인 월 10만원을 넘지 않는다. 적자 구간은 0.
+const FTE = 3 + 131 / 209;
+const incentiveLine = (outcome, month) => outcome.months[month].cost.find((line) => line.key === "incentive").amount;
 const expectedPools = (plan) => {
   const off = Budget.clone(plan);
   off.incentive.enabled = false;
@@ -88,29 +92,25 @@ const expectedPools = (plan) => {
   return [[2, 7], [8, 11]].map(([from, to]) => {
     const span = months.slice(from, to + 1);
     const surplus = span.reduce((total, item) => total + item.profit, 0) - 420000 * span.length;
-    return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * 3 * span.length * 1.19)) : 0;
+    return surplus > 0 ? Math.round(Math.min(surplus * 0.3, 100000 * FTE * span.length * 1.19)) : 0;
   });
 };
-const incentive = scenarioPlan("incentive-2027");
-assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(incentive), month)), [0, 0], "10명이면 적자라 성과금 없음");
-const incentive15 = withNuri(scenarioPlan("incentive-2027"), 5);
-incentive15.hiring.enabled = false;
-const pools15 = expectedPools(incentive15);
-const result15 = Budget.calculate(incentive15);
-assert.ok(pools15[0] > 0 && pools15[1] > 0, "15명(충원 없음)이면 두 반기 모두 흑자");
-assert.deepEqual([7, 11].map((month) => incentiveLine(result15, month)), pools15, "8월·12월에 반기 흑자의 30%를 적립");
-assert.equal(result15.months.reduce((total, month) => total + month.cost.find((line) => line.key === "incentive").amount, 0), pools15[0] + pools15[1], "정산월 외에는 0");
-const incentive20 = withNuri(scenarioPlan("incentive-2027"), 10);
-incentive20.hiring.enabled = false;
-assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(incentive20), month)), [Math.round(100000 * 3 * 6 * 1.19), Math.round(100000 * 3 * 4 * 1.19)], "흑자가 커도 1인 월 10만원 상한");
+assert.deepEqual([7, 11].map((month) => incentiveLine(result, month)), [0, 0], "10명이면 적자라 성과금 없음");
+assert.deepEqual(result.incentivePayouts.map((period) => period.pool), [0, 0]);
 
-// 이사회 검토안: 근로지원금 +2만원은 원아 15명 이상인 달에만 정교사 3명에게 붙는다.
-const board = scenarioPlan("board-2027");
-const boardLine = (plan, month) => Budget.calculateMonth(plan, month).cost.find((line) => line.key === "bonus");
-assert.equal(boardLine(board, 2).amount, 0, "10명이면 인상 없음");
-assert.equal(boardLine(withNuri(scenarioPlan("board-2027"), 5), 2).amount, Math.round(20000 * 3 * 1.19), "15명이면 3명 × 2만원");
-assert.equal(boardLine(withNuri(scenarioPlan("board-2027"), 8), 2).amount, Math.round(20000 * 3 * 1.19), "인원이 더 늘어도 2만원 한 단계");
-assert.equal(boardLine(board, 2).label, board.bonus.label, "결과표에 협상안 이름으로 나온다");
+const infantClass = scenarioPlan("infant1-2027");
+const pools = expectedPools(infantClass);
+const infantResult = Budget.calculate(infantClass);
+assert.ok(pools[0] > 0, "만1반 3명이 생기면 3~8월 흑자");
+assert.deepEqual([7, 11].map((month) => incentiveLine(infantResult, month)), pools, "8월·12월에 반기 흑자의 30%를 적립");
+const firstHalf = infantResult.incentivePayouts[0];
+const pay = (id) => firstHalf.payees.find((item) => item.id === id).amount;
+assert.equal(pay("teacher-a"), Math.round((pools[0] / 1.19) / FTE), "정교사 1명 몫");
+assert.equal(pay("assistant-2"), Math.round((pools[0] / 1.19) * (131 / 209) / FTE), "누리보조는 근무시간 비례");
+assert.ok(!firstHalf.payees.some((item) => item.id === "cook" || item.id === "extended"), "조리사·연장교사는 기본 대상이 아니다");
+
+const big = withChildren(Defaults.basePlan(), { infant2: 2, infant1: 5, nuri3: 5 });
+assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(big), month)), [Math.round(100000 * FTE * 6 * 1.19), Math.round(100000 * FTE * 4 * 1.19)], "흑자가 커도 8시간 환산 1인 월 10만원 상한");
 
 // 현금: 기본안은 6월 출자금 반환·대출원금이 쌓여 11월에 마이너스가 되고 검토 목록에 경고(입력 오류 아님)로 나온다.
 assert.equal(result.firstNegativeMonth, 11, "기본안 현금 마이너스 시작 월");
@@ -125,10 +125,5 @@ assert.ok(Budget.validatePlan(lowWage, Budget.calculate(lowWage)).some((issue) =
 const lowHire = Defaults.basePlan();
 lowHire.hiring.staff.baseSalary = 2000000;
 assert.ok(Budget.validatePlan(lowHire, Budget.calculate(lowHire)).some((issue) => issue.message.startsWith("충원 정교사: 고정급 시급")), "충원 교사 최저임금 미달 경고");
-
-function withNuri(plan, extra) {
-  plan.enrollment.nuri3 = plan.enrollment.nuri3.map((count, month) => (month >= 2 ? count + extra : count));
-  return plan;
-}
 
 console.log("budget tests passed");

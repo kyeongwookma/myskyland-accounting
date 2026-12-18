@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>하늘땅 2027 협상안 비교</title>
+  <title>하늘땅 2027 처우·근로지원금 예시</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="app-header">
     <div>
       <p class="eyebrow">하늘땅 어린이집</p>
-      <h1>2027 협상안 비교</h1>
+      <h1>2027 처우·근로지원금 예시</h1>
     </div>
     <div class="header-actions">
       <a class="button ghost" href="budget.html">예산 화면</a>
@@ -20,41 +20,50 @@
 
   <main>
     <section class="card">
-      <h2>재정 제안: 흑자 연동 성과금</h2>
-      <p class="muted">고정급은 법정 최저임금 반영 외에 올리지 않는다. 근로지원금·명절·생일수당은 현행대로 둔다. 2026 합의("원아 17명 이상이면 근로지원금 +2만원") 조건을 채우는 2월은 일시금 1인 10만원으로 정리한다. 3~8월, 9~12월 반기마다 손익에서 대출원금 상환액(월 42만원)을 뺀 흑자에 배분율을 곱해 정교사 3명에게 나눈다. 적자 반기는 0원이다.</p>
+      <h2>정한 것</h2>
+      <ul class="budget-notes">
+        <li>2027년 처우는 동결한다. 기본급은 법정 최저임금(월 224만원)만 반영한다.</li>
+        <li>근로지원금은 하늘땅 근속처럼 쌓여 온 돈이라 근속수당에 합친다(대표교사·정교사A 7.5만 + 4만 = 11.5만원, 정교사B 2만원 그대로).</li>
+        <li>근속수당 상한은 15만원으로 올리고, 새 표는 아래 두 안 중에서 정한다.</li>
+        <li>근로지원금이라는 이름은 흑자가 날 때만 주는 성과금으로 쓴다. 정교사(대표교사 포함)와 보조교사에게 근무시간 비례로 나눈다.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>근로지원금(흑자 연동 성과금) 규칙</h2>
+      <p class="muted">3~8월, 9~12월 반기마다 손익에서 대출원금 상환액(월 42만원)을 뺀 흑자에 배분율을 곱해 적립한다(사업주 부담 19% 포함). 8시간 환산 1인 월 상한 × 환산 인원 × 개월 수를 넘지 않는다. 적자 반기는 0원이다. 받는 사람에게는 월 기준시간 ÷ 209 비율로 나눈다(8시간 정교사 1, 5시간 누리보조 0.63).</p>
       <div class="budget-bar" style="padding:0;border:0;background:none">
         <label>흑자 배분율(%) <input id="incentive-share" type="number" min="0" max="100" step="5" value="30"></label>
-        <label>1인 월 상한(원) <input id="incentive-cap" type="number" min="0" step="10000" value="100000"></label>
+        <label>8시간 환산 1인 월 상한(원) <input id="incentive-cap" type="number" min="0" step="10000" value="100000"></label>
+        <label class="inline-check"><input id="include-extended" type="checkbox"> 연장교사 포함</label>
+        <label class="inline-check"><input id="include-cook" type="checkbox"> 조리사 포함</label>
       </div>
-      <p class="muted">배분액은 사업주 부담(4대보험·퇴직적립 19%)을 포함한 금액이다. 1인 월 상한 × 3명 × 반기 개월 수를 넘지 않는다.</p>
     </section>
 
     <section class="card">
-      <h2>원아 수별 연 손익</h2>
-      <p class="muted">사협·어린이집 합산 2027년 1~12월 손익(원). 괄호는 현행 유지 대비 차이다. "충원"은 3월부터 원아 15명 이상이면 정교사 1명을 더 두는 계산이다.</p>
-      <div class="table-wrap"><table class="budget-table" id="profit-table"></table></div>
+      <h2>원아가 들어오면: 예시 시나리오</h2>
+      <p class="muted">사협·어린이집 합산 2027년 1~12월(원). 원아는 3월(또는 6월)부터 더한다. 영아 만2반 정원 7명, 만1반 정원 5명이다. 3월 유아 5·만2 5는 담임 2명이라 만1반이 하나 더 생겨도 정교사 3명으로 담임이 된다. 1인 금액은 사업주 부담을 뺀 연 지급액이다.</p>
+      <div class="table-wrap"><table class="budget-table" id="example-table"></table></div>
     </section>
 
     <section class="card">
-      <h2>3월부터 10명일 때</h2>
-      <div class="table-wrap"><table class="budget-table" id="base-table"></table></div>
+      <h2>근속수당 표: 기존과 두 개편안</h2>
+      <p class="muted">근속 연수는 경력 인정 연수(일반 어린이집 50%, 공동육아 100%)다. 기존 표에는 근로지원금 4만원이 따로 붙어 있었다.</p>
+      <p class="muted" id="tenure-cost"></p>
+      <p class="muted">A안은 해마다 조금씩 올라 15만원에 늦게 닿지만, 기존 표에서 14년이 되면 받던 14만원(10만 + 근로지원금 4만)보다 2030~2032년에 1만원 낮다. B안은 14년에 기존과 같은 14만원이 되고 16년에 15만원에서 멈춘다.</p>
     </section>
 
     <section class="card">
-      <h2>정교사 1인 연 보수</h2>
-      <p class="muted">월 급여 × 12 + 명절·들살이·생일수당 + 인상분·일시금·성과금(사업주 부담 제외). 국가 처우개선비와 원장 처우개선비는 넣지 않았다. 영아반 담임 차액은 정교사B 칸에 넣었고 실제 영아반 담임에게 붙는다.</p>
-      <div class="table-wrap"><table class="budget-table" id="pay-table"></table></div>
+      <h2>정교사별 근속수당 전망</h2>
+      <p class="muted">2027년은 동결(근로지원금을 합친 금액)이고, 새 표는 2028년 3월부터 적용한다고 보았다. 근속 연수는 경력 정리표 기준 2027년 3월 대표교사 11년, 정교사A 12년이다. 정교사B는 경력을 확인하지 못해 0년으로 두었다. "기존"은 옛 표 + 근로지원금 4만원(대표교사·정교사A)을 그대로 둔 경우다.</p>
+      <div class="table-wrap"><table class="budget-table" id="tenure-forecast"></table></div>
+      <p class="muted" id="tenure-cost"></p>
     </section>
 
     <section class="card">
       <h2>참고: 고정급을 올리면</h2>
-      <p class="muted">정교사 3명(대표교사 포함) 기본급을 1월부터 올릴 때 3월부터 10명 기준 연 손익. 시간외수당·퇴직적립이 함께 오른다. 고정급은 원아가 줄어도 내려가지 않는다.</p>
+      <p class="muted">정교사 3명(대표교사 포함) 기본급을 1월부터 올릴 때 3월부터 10명 기준 연 손익. 시간외수당·퇴직적립이 함께 오르고, 원아가 줄어도 내려가지 않는다.</p>
       <div class="table-wrap"><table class="budget-table" id="raise-table"></table></div>
-    </section>
-
-    <section class="card">
-      <h2>안별 근거</h2>
-      <ul class="muted budget-notes" id="proposal-notes"></ul>
     </section>
   </main>
 

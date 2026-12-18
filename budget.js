@@ -42,13 +42,20 @@
   const annualAllowance = (staff) => won(staff.holidayAllowance) + won(staff.outingAllowance) + won(staff.birthdayAllowance);
   const isActive = (staff, month) => month + 1 >= (Number(staff.startMonth) || 1) && month + 1 <= (Number(staff.endMonth) || 12);
 
-  // 교사 충원 규칙: 적용 시작월부터 원아가 기준 인원 이상인 달에는 충원 교사 1명을 직원에 더한다.
-  // 1~2월은 지난 학년도 반 구성이라 기본값은 3월부터 적용한다.
-  function hiredStaff(plan, month, counts) {
+  // 교사 충원 규칙: 반별 교사 대 아동 비율(기본 누리 1:15, 만2 1:7, 만1 1:5, 만0 1:3)로 필요한 담임 수를 세고,
+  // 정교사(대표교사 포함)보다 많으면 모자란 만큼 정교사를 더한다. 1~2월은 지난 학년도 반 구성이라 기본값은 3월부터 적용한다.
+  function requiredTeachers(plan, counts) {
+    const ratios = (plan.hiring && plan.hiring.ratios) || {};
+    const need = (count, ratio) => (count > 0 && Number(ratio) > 0 ? Math.ceil(count / Number(ratio)) : 0);
+    return need(counts.nuri, ratios.nuri) + need(counts.infant2, ratios.infant2) + need(counts.infant1, ratios.infant1) + need(counts.infant0, ratios.infant0);
+  }
+
+  function hiredStaff(plan, month, counts, ownStaff) {
     const hiring = plan.hiring;
-    if (!hiring || !hiring.enabled || !hiring.staff) return [];
-    if (month + 1 < (Number(hiring.fromMonth) || 1) || counts.total < won(hiring.minChildren)) return [];
-    return [{ ...hiring.staff, id: "hired-teacher", startMonth: 1, endMonth: 12 }];
+    if (!hiring || !hiring.enabled || !hiring.staff || month + 1 < (Number(hiring.fromMonth) || 1)) return [];
+    const teachers = ownStaff.filter((staff) => staff.kind === "director" || staff.kind === "teacher").length;
+    const missing = Math.max(0, requiredTeachers(plan, counts) - teachers);
+    return Array.from({ length: missing }, (_, index) => ({ ...hiring.staff, id: index ? `hired-teacher-${index + 1}` : "hired-teacher", startMonth: 1, endMonth: 12 }));
   }
 
   // 영아반 인센티브(결원 보전): 현원이 기준 인원 이상이고 정원 이하일 때 결원 1명당 단가를 준다.
@@ -71,8 +78,9 @@
   function calculateMonth(plan, month) {
     const rates = plan.rates;
     const counts = childCounts(plan, month);
-    const hired = hiredStaff(plan, month, counts);
-    const activeStaff = plan.staff.filter((staff) => isActive(staff, month)).concat(hired);
+    const ownStaff = plan.staff.filter((staff) => isActive(staff, month));
+    const hired = hiredStaff(plan, month, counts, ownStaff);
+    const activeStaff = ownStaff.concat(hired);
     const requiredCostSubsidy = counts.age45 * won(rates.requiredCostPerAge45);
     const revenue = [];
     const addRevenue = (key, label, group, amount) => revenue.push({ key, label, group, amount: won(amount) });
@@ -108,7 +116,7 @@
     addCost("retirement", "퇴직급여 적립", "personnel", sum(pays.filter(({ staff }) => staff.retirement !== false).map(({ pay }) => pay)) / 12);
     addCost("directorTreatment", "원장 처우개선비(사협)", "personnel", won(plan.staffCost.directorTreatment));
     // 충원한 달에만 붙는 비용(예: 교사 1인 증원 시 업무추진비 증액).
-    addCost("hiringExtra", (plan.hiring && plan.hiring.extraCostLabel) || "충원 시 추가비용", "personnel", hired.length ? won(plan.hiring.extraCost) : 0);
+    addCost("hiringExtra", (plan.hiring && plan.hiring.extraCostLabel) || "충원 시 추가비용", "personnel", hired.length * won(plan.hiring && plan.hiring.extraCost));
     const teacherPays = pays.filter(({ staff }) => staff.kind === "teacher").map(({ pay }) => pay);
     const sabbatical = (plan.staffCost.sabbaticalMonths || []).includes(month + 1) && teacherPays.length ? sum(teacherPays) / teacherPays.length : 0;
     addCost("sabbatical", "안식월 대체", "personnel", sabbatical);
@@ -125,14 +133,23 @@
 
     const revenueTotal = sum(revenue.map((line) => line.amount));
     const costTotal = sum(cost.map((line) => line.amount));
-    return { month, counts, staffCount: activeStaff.length, revenue, cost, revenueTotal, costTotal, profit: revenueTotal - costTotal };
+    return { month, counts, staff: activeStaff, staffCount: activeStaff.length, revenue, cost, revenueTotal, costTotal, profit: revenueTotal - costTotal };
+  }
+
+  // 성과금 배분 가중치: 대상 직무(kinds)이면 월 기준시간 ÷ 209(8시간 근무 = 1), 아니면 0.
+  const FULL_TIME_HOURS = 209;
+  function incentiveWeight(rule, staff) {
+    if (!(rule.kinds || []).includes(staff.kind)) return 0;
+    return rule.weightByHours === false ? 1 : (Number(staff.monthlyHours) || 0) / FULL_TIME_HOURS;
   }
 
   // 흑자 연동 성과금: 정산 구간(적용 시작월~정산월) 손익에서 대출원금 상환액을 뺀 흑자에 배분율을 곱한다.
-  // 사업주 부담을 포함한 총액이며, 1인 월 상한 × 인원 × 구간 개월 수 × (1 + 사업주 부담률)을 넘지 않는다. 적자 구간은 0.
+  // 사업주 부담을 포함한 총액이며, 8시간 환산 1인 월 상한 × 환산 인원 × 구간 개월 수 × (1 + 사업주 부담률)을 넘지 않는다. 적자 구간은 0.
+  // 정산월에 일하는 대상 직원에게 근무시간 비례로 나눈다(사업주 부담 제외 금액).
   function applyIncentive(plan, months) {
+    const payouts = [];
     const rule = plan.incentive;
-    if (!rule || !rule.enabled) return;
+    if (!rule || !rule.enabled) return payouts;
     const start = Math.max(0, (Number(rule.fromMonth) || 1) - 1);
     const loan = won(plan.cash.loanPrincipal);
     const employer = 1 + (Number(rule.employerRate) || 0);
@@ -140,20 +157,25 @@
     let from = start;
     for (const settle of settles) {
       const span = months.slice(from, settle + 1);
-      const surplus = sum(span.map((item) => item.profit)) - loan * span.length;
-      const cap = won(rule.capPerPersonMonthly) * won(rule.recipients) * span.length * employer;
-      const pool = surplus > 0 ? Math.round(Math.min(surplus * (Number(rule.share) || 0), cap)) : 0;
       const target = months[settle];
+      const payees = target.staff.map((staff) => ({ id: staff.id, role: staff.role, kind: staff.kind, weight: incentiveWeight(rule, staff) })).filter((item) => item.weight > 0);
+      const fte = sum(payees.map((item) => item.weight));
+      const surplus = sum(span.map((item) => item.profit)) - loan * span.length;
+      const cap = won(rule.capPerFteMonthly) * fte * span.length * employer;
+      const pool = surplus > 0 ? Math.round(Math.min(surplus * (Number(rule.share) || 0), cap)) : 0;
       target.cost.find((line) => line.key === "incentive").amount = pool;
       target.costTotal += pool;
       target.profit -= pool;
+      for (const item of payees) item.amount = fte ? Math.round((pool / employer) * (item.weight / fte)) : 0;
+      payouts.push({ fromMonth: from + 1, settleMonth: settle + 1, surplus, pool, fte, payees });
       from = settle + 1;
     }
+    return payouts;
   }
 
   function calculate(plan) {
     const months = Array.from({ length: MONTHS }, (_, month) => calculateMonth(plan, month));
-    applyIncentive(plan, months);
+    const incentivePayouts = applyIncentive(plan, months);
     const cash = [];
     let balance = won(plan.cash.startingCash);
     let firstNegativeMonth = null;
@@ -172,7 +194,8 @@
       marchToDecemberAverage: Math.round(sum(regularMonths.map((item) => item.profit)) / regularMonths.length),
       endingCash: cash[MONTHS - 1],
       minimumCash: Math.min(...cash),
-      firstNegativeMonth
+      firstNegativeMonth,
+      incentivePayouts
     };
   }
 
@@ -224,5 +247,5 @@
     return issues;
   }
 
-  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
+  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, requiredTeachers, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
 });
