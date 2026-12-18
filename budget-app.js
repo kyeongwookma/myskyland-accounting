@@ -218,8 +218,8 @@
     $("#tab-cash").innerHTML = `<div class="card settings-card budget-settings"><h2>현금 흐름 기본값</h2>
       <label>시작 현금(전년 말)${numberInput("cash.startingCash", { min: -1e12, label: "시작 현금" })}</label>
       <label>대출원금 상환(월)${numberInput("cash.loanPrincipal", { label: "대출원금 상환" })}</label>
-      <p class="muted">시작 현금 기본값은 2026년 10월 말 사협·어린이집 보통예금 합계입니다. 12월 말 잔액이 나오면 바꿉니다.</p></div>
-      <div class="card"><h2>출자금 반환·신규 출자금</h2><p class="muted">졸업가구 출자금 반환 기본값(6월 2,100만원)은 확정 전 중간값입니다. 반환 예정액과 분할 일정이 정해지면 바꿉니다.</p>
+      <p class="muted">시작 현금 기본값은 2026년 10월 말 사협·어린이집 보통예금 합계입니다. 2026년 12월 말 잔액이 나오면 바꿉니다.</p></div>
+      <div class="card"><h2>출자금 반환·신규 출자금</h2><p class="muted">졸업가구 출자금 반환 기본값(2027년 6월 2,100만원)은 확정 전 중간값입니다. 반환 예정액과 분할 일정이 정해지면 바꿉니다.</p>
       <div class="table-wrap"><table class="budget-table">${monthHeader()}${monthRow("출자금 반환", "cash.capitalRefunds")}${monthRow("신규 출자금", "cash.newCapital")}</table></div></div>
       <div class="card settings-card budget-settings"><h2>원아 연동 인상·성과금(협상안)</h2>
       <label class="inline-check">${checkbox("bonus.enabled", "원아 연동 인상 반영")} 비용에 반영</label>
@@ -266,7 +266,7 @@
     const revenueRows = lineRows(result, "revenue");
     const costRows = lineRows(result, "cost");
     const monthly = (pick) => result.months.map(pick);
-    $("#tab-results").innerHTML = `<div class="card"><h2>월별 손익</h2><p class="muted">금액 단위는 원입니다. 손익이 마이너스면 적자입니다.</p><div class="table-wrap"><table class="budget-table results-table">${monthHeader("<th>합계</th>")}
+    $("#tab-results").innerHTML = `<div class="card"><h2>${plan().year}년 월별 손익</h2><p class="muted">금액 단위는 원입니다. 손익이 마이너스면 적자입니다.</p><div class="table-wrap"><table class="budget-table results-table">${monthHeader("<th>합계</th>")}
       ${row("원아 수", monthly((m) => m.counts.total), "", "calculated-cell")}
       <tr class="group-row"><th colspan="14">수입</th></tr>${revenueRows.map((item) => row(item.label, item.values, item.total)).join("")}
       ${row("수입 계", monthly((m) => m.revenueTotal), result.revenueTotal, "calculated-cell")}
@@ -284,7 +284,7 @@
     const people = [];
     for (const period of periods) for (const payee of period.payees) if (!people.some((item) => item.id === payee.id)) people.push(payee);
     const amountOf = (period, id) => (period.payees.find((item) => item.id === id) || { amount: 0 }).amount;
-    const rows = periods.map((period) => `<tr><th scope="row">${period.fromMonth}~${period.settleMonth}월</th><td class="money">${fmt(period.surplus)}</td><td class="money">${fmt(period.pool)}</td>${people.map((person) => `<td class="money">${fmt(amountOf(period, person.id))}</td>`).join("")}</tr>`).join("");
+    const rows = periods.map((period) => `<tr><th scope="row">${plan().year}년 ${period.fromMonth}~${period.settleMonth}월</th><td class="money">${fmt(period.surplus)}</td><td class="money">${fmt(period.pool)}</td>${people.map((person) => `<td class="money">${fmt(amountOf(period, person.id))}</td>`).join("")}</tr>`).join("");
     const totals = `<tr class="calculated-cell"><th scope="row">연 합계</th><td></td><td class="money">${fmt(periods.reduce((total, period) => total + period.pool, 0))}</td>${people.map((person) => `<td class="money">${fmt(periods.reduce((total, period) => total + amountOf(period, person.id), 0))}</td>`).join("")}</tr>`;
     return `<div class="card"><h2>근로지원금(흑자 연동 성과금) 배분</h2><p class="muted">흑자는 구간 손익에서 대출원금 상환액을 뺀 금액입니다. 적립액은 사업주 부담을 포함하고, 1인 금액은 근무시간 비례로 나눈 지급액(사업주 부담 제외)입니다.</p>
       <div class="table-wrap"><table class="budget-table"><tr><th>정산 구간</th><th>흑자</th><th>적립액</th>${people.map((person) => `<th>${escapeHtml(person.role)}</th>`).join("")}</tr>${rows}${totals}</table></div></div>`;
@@ -294,9 +294,9 @@
     const rows = state.scenarios.map((item) => {
       const result = Budget.calculate(item.plan);
       const december = result.months[MONTHS - 1].counts.total;
-      return `<tr${item.id === state.activeId ? ' class="calculated-cell"' : ""}><th scope="row">${escapeHtml(item.name)}</th><td class="money">${fmt(result.revenueTotal)}</td><td class="money">${fmt(result.costTotal)}</td><td class="money">${fmt(result.profit)}</td><td class="money">${fmt(result.marchToDecemberAverage)}</td><td class="money">${december}</td><td class="money">${fmt(result.endingCash)}</td><td>${result.firstNegativeMonth ? `${result.firstNegativeMonth}월` : "없음"}</td></tr>`;
+      return `<tr${item.id === state.activeId ? ' class="calculated-cell"' : ""}><th scope="row">${escapeHtml(item.name)}</th><td class="money">${fmt(result.revenueTotal)}</td><td class="money">${fmt(result.costTotal)}</td><td class="money">${fmt(result.profit)}</td><td class="money">${fmt(result.marchToDecemberAverage)}</td><td class="money">${december}</td><td class="money">${fmt(result.endingCash)}</td><td>${result.firstNegativeMonth ? Budget.monthName(item.plan, result.firstNegativeMonth - 1) : "없음"}</td></tr>`;
     }).join("");
-    $("#tab-compare").innerHTML = `<div class="card"><h2>시나리오 비교</h2><p class="muted">시나리오를 복제해 원아 수·단가·비용을 바꾸면 여기에서 나란히 비교됩니다.</p><div class="table-wrap"><table class="budget-table"><tr><th>시나리오</th><th>연 수입</th><th>연 지출</th><th>연 손익</th><th>3~12월 월평균</th><th>12월 원아</th><th>12월 말 현금</th><th>현금 마이너스 시작</th></tr>${rows}</table></div></div>`;
+    $("#tab-compare").innerHTML = `<div class="card"><h2>시나리오 비교</h2><p class="muted">시나리오를 복제해 원아 수·단가·비용을 바꾸면 여기에서 나란히 비교됩니다.</p><div class="table-wrap"><table class="budget-table"><tr><th>시나리오</th><th>연 수입</th><th>연 지출</th><th>연 손익</th><th>${plan().year}년 3~12월 월평균</th><th>${plan().year}년 12월 원아</th><th>${plan().year}년 12월 말 현금</th><th>현금 마이너스 시작</th></tr>${rows}</table></div></div>`;
   }
 
   function renderResults() {
@@ -315,10 +315,10 @@
       const noHire = Budget.breakEven(noHirePlan);
       hireNote = noHire && (!breakEven || noHire.children !== breakEven.children) ? ` · 충원하지 않으면 ${noHire.children}명` : "";
     }
-    $("#stat-break-even-note").textContent = "3월부터 누리 만3세를 더한다고 가정"
+    $("#stat-break-even-note").textContent = `${Budget.monthName(current, 2)}부터 누리 만3세를 더한다고 가정`
       + (hiring.enabled ? " · 담임 비율에 따라 정교사 충원 반영" : " · 교사 충원 미반영") + hireNote;
     $("#stat-cash").textContent = `${fmt(result.endingCash)}원`;
-    $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${result.firstNegativeMonth}월부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
+    $("#stat-cash-note").textContent = result.firstNegativeMonth ? `${Budget.monthName(current, result.firstNegativeMonth - 1)}부터 마이너스 · 최저 ${fmt(result.minimumCash)}원` : `최저 ${fmt(result.minimumCash)}원`;
     $("#stat-marginal").textContent = `누리 +${fmt(Budget.marginalChild(current, "nuri3"))}원 · 영아 만2세 +${fmt(Budget.marginalChild(current, "infant2"))}원 · 영아 만1세 +${fmt(Budget.marginalChild(current, "infant1"))}원`;
     const issues = Budget.validatePlan(current, result);
     if (state.defaultsUpdated !== BUDGET_2027.updated) issues.unshift({ level: "warning", message: `기본안이 ${BUDGET_2027.updated}에 바뀌었습니다(처우 동결, 근로지원금을 근속수당에 합침, 근로지원금은 흑자 연동 성과금으로 정교사·보조교사에게 근무시간 비례 배분, 충원은 반별 교사 대 아동 비율, 원아 예시 시나리오). 위의 '2027 기본안 다시 불러오기'를 누르면 반영됩니다. 직접 만든 시나리오는 그대로 남습니다.` });

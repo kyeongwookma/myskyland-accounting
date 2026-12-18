@@ -9,6 +9,8 @@
   // 월 인덱스는 0(1월)~11(12월). 단가 중 [1~2월, 3~12월] 두 값을 갖는 것은 학년도(3월 시작)에 따라 바뀐다.
   const MONTHS = 12;
   const MONTH_LABELS = Array.from({ length: MONTHS }, (_, index) => `${index + 1}월`);
+  // 문장에 쓰는 달 이름은 연도를 붙인다(예: "2027년 11월").
+  const monthName = (plan, index) => `${plan.year ? `${plan.year}년 ` : ""}${index + 1}월`;
   const CLASSES = [
     { key: "nuri5", label: "누리 만5세", group: "nuri" },
     { key: "nuri4", label: "누리 만4세", group: "nuri" },
@@ -227,12 +229,12 @@
     const issues = [];
     for (const item of CLASSES) {
       (plan.enrollment[item.key] || []).forEach((count, month) => {
-        if (!Number.isInteger(Number(count)) || Number(count) < 0) issues.push({ level: "error", message: `${MONTH_LABELS[month]} ${item.label} 원아 수는 0 이상의 정수여야 합니다.` });
+        if (!Number.isInteger(Number(count)) || Number(count) < 0) issues.push({ level: "error", message: `${monthName(plan, month)} ${item.label} 원아 수는 0 이상의 정수여야 합니다.` });
       });
     }
     result.months.forEach((monthResult, month) => {
-      if (monthResult.counts.infant2 > won(plan.rates.infant2Capacity)) issues.push({ level: "warning", message: `${MONTH_LABELS[month]} 영아 만2세 ${monthResult.counts.infant2}명이 정원 ${won(plan.rates.infant2Capacity)}명을 넘습니다.` });
-      if (monthResult.counts.infant1 > won(plan.rates.infant1Capacity)) issues.push({ level: "warning", message: `${MONTH_LABELS[month]} 영아 만1세 ${monthResult.counts.infant1}명이 정원 ${won(plan.rates.infant1Capacity)}명을 넘습니다.` });
+      if (monthResult.counts.infant2 > won(plan.rates.infant2Capacity)) issues.push({ level: "warning", message: `${monthName(plan, month)} 영아 만2세 ${monthResult.counts.infant2}명이 정원 ${won(plan.rates.infant2Capacity)}명을 넘습니다.` });
+      if (monthResult.counts.infant1 > won(plan.rates.infant1Capacity)) issues.push({ level: "warning", message: `${monthName(plan, month)} 영아 만1세 ${monthResult.counts.infant1}명이 정원 ${won(plan.rates.infant1Capacity)}명을 넘습니다.` });
     });
     const minimumWage = won(plan.minimumWage);
     const hiring = plan.hiring && plan.hiring.enabled && plan.hiring.staff ? [plan.hiring.staff] : [];
@@ -243,9 +245,9 @@
       const fixedHourly = (won(staff.baseSalary) + won(staff.seniorityPay) + won(staff.positionPay) + won(staff.workSupportPay) + won(staff.extraPay)) / hours;
       if (minimumWage && fixedHourly < minimumWage) issues.push({ level: "error", message: `${label}: 고정급 시급 ${Math.floor(fixedHourly).toLocaleString("ko-KR")}원이 최저시급 ${minimumWage.toLocaleString("ko-KR")}원보다 낮습니다.` });
     });
-    if (result.firstNegativeMonth) issues.push({ level: "warning", message: `${result.firstNegativeMonth}월 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
+    if (result.firstNegativeMonth) issues.push({ level: "warning", message: `${monthName(plan, result.firstNegativeMonth - 1)} 말 현금이 마이너스가 됩니다(최저 ${result.minimumCash.toLocaleString("ko-KR")}원).` });
     return issues;
   }
 
-  return { MONTHS, MONTH_LABELS, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, requiredTeachers, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
+  return { MONTHS, MONTH_LABELS, monthName, CLASSES, won, ceil10, overtimePay, monthlyPay, infantIncentive, childCounts, requiredTeachers, calculateMonth, calculate, marginalChild, breakEven, validatePlan, clone };
 });

@@ -115,7 +115,7 @@ assert.deepEqual([7, 11].map((month) => incentiveLine(Budget.calculate(big), mon
 // 현금: 기본안은 6월 출자금 반환·대출원금이 쌓여 11월에 마이너스가 되고 검토 목록에 경고(입력 오류 아님)로 나온다.
 assert.equal(result.firstNegativeMonth, 11, "기본안 현금 마이너스 시작 월");
 const issues = Budget.validatePlan(base, result);
-assert.ok(issues.some((issue) => issue.level === "warning" && issue.message.includes("11월 말 현금")), "현금 부족 경고");
+assert.ok(issues.some((issue) => issue.level === "warning" && issue.message.includes("2027년 11월 말 현금")), "현금 부족 경고");
 
 // 최저임금 미달 직원은 오류로 알린다. 충원 교사도 검사한다.
 const lowWage = Defaults.basePlan();

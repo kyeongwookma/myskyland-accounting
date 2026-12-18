@@ -33,7 +33,7 @@
     const withPlans = scenarios.map((item) => ({ item, plan: applySettings(Budget.clone(item.plan)) }));
     const roles = [];
     for (const { plan } of withPlans) for (const staff of plan.staff) if (plan.incentive.kinds.includes(staff.kind) && !roles.some((role) => role.id === staff.id)) roles.push({ id: staff.id, role: staff.role });
-    const head = `<tr><th>시나리오</th><th>12월 원아</th><th>성과금 전 연 손익</th><th>근로지원금 적립(사업주 부담 포함)</th><th>성과금 후 연 손익</th>${roles.map((role) => `<th>${escapeHtml(role.role)}</th>`).join("")}<th>12월 말 현금</th></tr>`;
+    const head = `<tr><th>시나리오</th><th>2027년 12월 원아</th><th>성과금 전 연 손익</th><th>근로지원금 적립(사업주 부담 포함)</th><th>성과금 후 연 손익</th>${roles.map((role) => `<th>${escapeHtml(role.role)}</th>`).join("")}<th>2027년 12월 말 현금</th></tr>`;
     const rows = withPlans.map(({ item, plan }) => {
       const off = Budget.clone(plan);
       off.incentive.enabled = false;
@@ -48,53 +48,52 @@
 
   // 근속수당 표(근속 연수 → 월 금액). 기존 표는 구간제, 개편안은 해마다 오르고 15만원에서 멈춘다.
   const OLD_TABLE = (years) => (years >= 14 ? 100000 : years >= 9 ? 75000 : years >= 4 ? 50000 : 20000);
-  const PLAN_A = (years) => Math.min(150000, years <= 8 ? 20000 + years * 10000 : 100000 + (years - 8) * 5000);
-  const PLAN_B = (years) => Math.min(150000, years <= 10 ? 20000 + years * 10000 : 120000 + Math.floor((years - 10) / 2) * 10000);
+  // 개편안: 근속 1년마다 1만원(0년 2만원), 13년 이상 15만원. 지금 교사는 2027년 동결 금액에서 해마다 3월에 1만원씩 올라 상한에서 멈춘다.
+  const NEW_TABLE = (years) => Math.min(150000, 20000 + years * 10000);
+  const STEP = 10000;
+  const CAP = 150000;
   const TABLES = [
-    { key: "old", label: "기존(근로지원금 별도)", amount: OLD_TABLE },
-    { key: "a", label: "A안: 8년까지 매년 1만원, 이후 매년 5천원(18년 15만원)", amount: PLAN_A },
-    { key: "b", label: "B안: 10년까지 매년 1만원, 이후 2년마다 1만원(16년 15만원)", amount: PLAN_B }
+    { key: "old", label: "기존(근로지원금 별도)", short: "기존", amount: OLD_TABLE },
+    { key: "new", label: "개편안: 1년마다 1만원, 13년 이상 15만원", short: "개편안", amount: NEW_TABLE }
   ];
   const TEACHERS = [
     { id: "director", role: "대표교사", years2027: 11, workSupport: 40000 },
     { id: "teacher-a", role: "정교사A", years2027: 12, workSupport: 40000 },
     { id: "teacher-b", role: "정교사B", years2027: 0, workSupport: 0 }
   ];
-  const YEARS = [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034];
+  const YEARS = [2027, 2028, 2029, 2030, 2031, 2032];
   const frozen = (teacher) => OLD_TABLE(teacher.years2027) + teacher.workSupport;
-  // 2027년은 동결 금액. 2028년부터 새 표를 쓰되 동결 금액보다 낮아지지 않게 한다.
   const projected = (table, teacher, year) => {
-    if (year === 2027) return frozen(teacher);
-    const years = teacher.years2027 + (year - 2027);
-    if (table.key === "old") return OLD_TABLE(years) + teacher.workSupport;
-    return Math.max(frozen(teacher), table.amount(years));
+    if (year <= 2027) return frozen(teacher);
+    if (table.key === "old") return OLD_TABLE(teacher.years2027 + (year - 2027)) + teacher.workSupport;
+    return Math.min(CAP, frozen(teacher) + (year - 2027) * STEP);
   };
 
   function renderTenure() {
-    const marks = [0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20];
+    const marks = [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15];
     $("#tenure-table").innerHTML = `<tr><th>근속 연수</th>${marks.map((years) => `<th>${years}년</th>`).join("")}</tr>`
       + TABLES.map((table) => `<tr><th scope="row">${escapeHtml(table.label)}</th>${marks.map((years) => `<td class="money">${man(table.amount(years))}</td>`).join("")}</tr>`).join("");
 
-    const head = `<tr><th>정교사</th><th>표</th>${YEARS.map((year) => `<th>${year}</th>`).join("")}<th>15만원 도달</th></tr>`;
+    const head = `<tr><th>정교사</th><th>표</th>${YEARS.map((year) => `<th>${year}년</th>`).join("")}<th>15만원 도달</th></tr>`;
     const rows = TEACHERS.map((teacher) => TABLES.map((table, index) => {
       const values = YEARS.map((year) => projected(table, teacher, year));
-      let capYear = "-";
-      for (let offset = 0; offset <= 30; offset += 1) {
-        const year = 2027 + offset;
-        if (projected(table, teacher, year) >= 150000) { capYear = `${year}년`; break; }
+      let capYear = `상한 ${man(100000 + teacher.workSupport)}원`;
+      if (table.key !== "old") {
+        for (let year = 2027; year <= 2045; year += 1) if (projected(table, teacher, year) >= CAP) { capYear = `${year}년 3월`; break; }
       }
-      if (table.key === "old") capYear = `상한 ${man(100000 + teacher.workSupport)}원`;
-      return `<tr>${index === 0 ? `<th scope="row" rowspan="${TABLES.length}">${teacher.role}</th>` : ""}<td>${table.key === "old" ? "기존" : table.key.toUpperCase() + "안"}</td>${values.map((value) => `<td class="money">${man(value)}</td>`).join("")}<td>${capYear}</td></tr>`;
+      return `<tr>${index === 0 ? `<th scope="row" rowspan="${TABLES.length}">${teacher.role}</th>` : ""}<td>${table.short}</td>${values.map((value) => `<td class="money">${man(value)}</td>`).join("")}<td>${capYear}</td></tr>`;
     }).join("")).join("");
     $("#tenure-forecast").innerHTML = head + rows;
 
-    // 2028~2030년 3년 동안 2027년 동결 금액 대비 추가로 드는 돈(월 차액 × 12 × 퇴직적립 1/12, 시간외 기준 상승분 포함).
-    const extraCost = (table) => [2028, 2029, 2030].reduce((total, year) => total + TEACHERS.reduce((sum, teacher) => {
+    // 2028~2031년 4년 동안 2027년 동결 금액 대비 추가로 드는 돈(월 차액 × 12 × 퇴직적립 1/12, 시간외 기준 상승분 포함, 4대보험 제외).
+    const extraCost = (table, year) => TEACHERS.reduce((sum, teacher) => {
       const diff = projected(table, teacher, year) - frozen(teacher);
       const overtime = Math.ceil(((diff / 209) * 1.5 * 5) / 10) * 10;
       return sum + (diff + overtime) * 12 * (1 + 1 / 12);
-    }, 0), 0);
-    $("#tenure-cost").textContent = `2028~2030년 3년간 2027년 동결 금액보다 더 드는 돈(퇴직적립·시간외 포함, 4대보험 제외): 기존 ${fmt(extraCost(TABLES[0]))}원, A안 ${fmt(extraCost(TABLES[1]))}원, B안 ${fmt(extraCost(TABLES[2]))}원.`;
+    }, 0);
+    const years = [2028, 2029, 2030, 2031];
+    $("#tenure-cost").textContent = `2027년 동결 금액보다 더 드는 돈(정교사 3명, 퇴직적립·시간외 포함, 4대보험 제외): `
+      + years.map((year) => `${year}년 개편안 ${fmt(extraCost(TABLES[1], year))}원(기존 ${fmt(extraCost(TABLES[0], year))}원)`).join(", ") + ".";
   }
 
   function renderRaise() {

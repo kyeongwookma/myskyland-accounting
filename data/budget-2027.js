@@ -13,7 +13,7 @@
   // 근로지원금이라는 이름은 흑자가 날 때만 주는 성과금으로 쓴다(정교사와 보조교사, 근무시간 비례).
   // 직원은 실명 대신 역할로만 적는다. 기존 누리보조(5시간)는 2027-01부터 육아휴직이라 급여·보험·퇴직적립을 0으로 두어 행에서 뺐고, 현 보조교사가 5시간 누리보조 역할을 맡는다(직원 6명).
   // 단가는 2026년 고시·실적 기준이며 2027년 단가가 나오면 바꾼다.
-  const UPDATED = "2026-12-18";
+  const UPDATED = "2026-12-18(연도 표기)";
   const fill = (janFeb, marDec) => [janFeb, janFeb, ...Array(10).fill(marDec)];
   const every = (amount) => Array(12).fill(amount);
   const only = (month, amount) => Array.from({ length: 12 }, (_, index) => (index === month - 1 ? amount : 0));
@@ -151,14 +151,14 @@
     retiredIds: RETIRED_IDS,
     basePlan,
     scenarios: () => [
-      { id: "base-2027", name: "2027 동결 + 근로지원금 성과금(3월 10명)", plan: basePlan() },
-      { id: "stay-2027", name: "탈퇴 예정 1가구가 남으면(3월 11명)", plan: stayPlan() },
-      { id: "infant2-2027", name: "영아 만2 +2(3월부터 12명, 만2반 7명)", plan: withChildren({ infant2: 2 }) },
-      { id: "infant1-2027", name: "영아 만1반 3명 신설(3월부터 13명)", plan: withChildren({ infant1: 3 }) },
-      { id: "infant5-2027", name: "영아 +5: 만2 +2·만1 3(3월부터 15명)", plan: withChildren({ infant2: 2, infant1: 3 }) },
-      { id: "infant5-june-2027", name: "영아 +5: 만2 +2·만1 3(6월부터 15명)", plan: withChildren({ infant2: 2, infant1: 3 }, 6) },
-      { id: "infant7-2027", name: "영아 +7: 만2 +2·만1 5(3월부터 17명)", plan: withChildren({ infant2: 2, infant1: 5 }) },
-      { id: "mixed-2027", name: "유아 +3·영아 만2 +2(3월부터 15명)", plan: withChildren({ nuri3: 3, infant2: 2 }) }
+      { id: "base-2027", name: "동결 + 근로지원금 성과금(2027년 3월 10명)", plan: basePlan() },
+      { id: "stay-2027", name: "탈퇴 예정 1가구가 남으면(2027년 3월 11명)", plan: stayPlan() },
+      { id: "infant2-2027", name: "영아 만2 +2(2027년 3월부터 12명, 만2반 7명)", plan: withChildren({ infant2: 2 }) },
+      { id: "infant1-2027", name: "영아 만1반 3명 신설(2027년 3월부터 13명)", plan: withChildren({ infant1: 3 }) },
+      { id: "infant5-2027", name: "영아 +5: 만2 +2·만1 3(2027년 3월부터 15명)", plan: withChildren({ infant2: 2, infant1: 3 }) },
+      { id: "infant5-june-2027", name: "영아 +5: 만2 +2·만1 3(2027년 6월부터 15명)", plan: withChildren({ infant2: 2, infant1: 3 }, 6) },
+      { id: "infant7-2027", name: "영아 +7: 만2 +2·만1 5(2027년 3월부터 17명)", plan: withChildren({ infant2: 2, infant1: 5 }) },
+      { id: "mixed-2027", name: "유아 +3·영아 만2 +2(2027년 3월부터 15명)", plan: withChildren({ nuri3: 3, infant2: 2 }) }
     ]
   };
 });
